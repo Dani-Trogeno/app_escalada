@@ -1,4 +1,4 @@
-import { iso, stats, merge, activeDays, rm, dose } from './logic.js';
+import { iso, stats, merge, activeDays, rm, dose, routine } from './logic.js';
 import * as timer from './timer.js';
 import * as sync from './sync.js';
 
@@ -87,7 +87,7 @@ const dayExercises = p => p.ejercicios.map(id => exercises.find(e => e.id === id
 function editDay(k) {
   const other = friend();
   const s = mine().sessions[k], theirs = other?.sessions?.[k], p = plan.dias[k], state = status(s);
-  const planned = p ? `<p><b>${esc(p.titulo)}</b></p>${p.nota ? `<p>${esc(p.nota)}</p>` : ''}${dayExercises(p).map(exCard).join('')}` : '<p class="muted">Sin entreno planificado.</p>';
+  const planned = p ? `<p><b>${esc(p.titulo)}</b></p>${p.nota ? `<p>${esc(p.nota)}</p>` : ''}${tab === 'sesion' ? '' : `<p><button type="button" data-day="${k}">▶️ Ver la rutina</button></p>`}` : '<p class="muted">Sin entreno planificado.</p>';
   const result = x => status(x) === 'done' ? '✅ Entrenado' : status(x) === 'missed' ? '❌ No entrenado' : 'Sin marcar';
   const line = (name, x) => `<p><b>${name}:</b> ${result(x)}${status(x) && x.note ? ` · ${esc(x.note)}` : ''}</p>`;
   let form = '';
@@ -111,11 +111,71 @@ function planView() {
   const p = plan.dias[today];
   view.innerHTML = `<h1>${esc(plan.nombre)}</h1><p class="muted">${esc(plan.nota)}</p>
     <h2>Hoy</h2>${p ? `<p><b>${esc(p.titulo)}</b></p>${dayExercises(p).map(exCard).join('')}` : '<p>Descanso.</p>'}
-    <button class="primary" data-day="${today}">Marcar hoy</button>
+    <button class="primary" data-mark="${today}">Marcar hoy</button>
     <h2>Próximos días</h2>` + (next.map(k => `<div class="card"><button data-day="${k}">${esc(longDate(k))}</button> ${esc(plan.dias[k].titulo)}</div>`).join('') || '<p class="muted">Toca planificar el mes que viene.</p>');
 }
 
 const ejercicios = () => { view.innerHTML = '<h1>Ejercicios</h1>' + exercises.map(exCard).join(''); };
+
+/* ---------- Rutina paso a paso ---------- */
+let session = null; // { day, i, resting }
+
+function sessionSteps() {
+  const p = plan.dias[session.day];
+  return routine(dayExercises(p).map(e => {
+    const l = liftFor(e.id), d = l && current(l);
+    return { id: e.id, sets: d ? +d.sets : 1, rest: d ? +d.rest : 60 };
+  }), p.parejas);
+}
+
+function openSession(day) {
+  timer.stop();
+  session = { day, i: 0, resting: false };
+  dlg.close(); tab = 'sesion'; render(); scrollTo(0, 0);
+}
+
+// Pasa al descanso (con el cronómetro ya en marcha) o a otro paso
+function goTo(i, resting = false) {
+  timer.stop();
+  Object.assign(session, { i, resting });
+  if (resting) {
+    const secs = sessionSteps()[i].rest;
+    timer.setConfig({ prep: 0, work: secs, rest: 0, reps: 1, sets: 1, setRest: 0 }, 'Descanso');
+    timer.start([{ type: 'rest', secs, rep: 1, set: 1 }]);
+  }
+  render(); scrollTo(0, 0);
+}
+
+function sesion() {
+  const p = plan.dias[session.day], steps = sessionSteps();
+  const head = `<p class="muted">${esc(longDate(session.day))}</p><h1>${esc(p.titulo)}</h1>`;
+  const mark = `<p><button data-mark="${session.day}">Marcar el día</button></p>`;
+  if (session.i >= steps.length) {
+    view.innerHTML = `${head}<div class="timer work"><div class="num">💪</div><p>¡Rutina terminada!</p></div>${mark}<button data-step="${steps.length - 1}">← Atrás</button>`;
+    return;
+  }
+  const i = Math.max(0, session.i), s = steps[i], next = steps[i + 1];
+  const name = id => esc(exercises.find(e => e.id === id).nombre);
+  if (session.resting) {
+    view.innerHTML = `${head}<div id="clock"></div><p>Después: <b>${name(next.id)}</b> · serie ${next.set} de ${next.sets}</p>
+      <div class="row"><button class="primary" data-step="${i + 1}">Siguiente ejercicio →</button><button data-toggle>Pausa / Seguir</button><button data-step="${i}">← Atrás</button></div>`;
+    return paintClock();
+  }
+  const e = exercises.find(x => x.id === s.id), l = liftFor(e.id), d = l && current(l);
+  const amount = !d ? '' : l.segundos ? `${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`;
+  view.innerHTML = `${head}<p class="muted">Paso ${i + 1} de ${steps.length}</p>
+    <div class="card"><h2 style="margin-top:0">${esc(e.nombre)}</h2>
+      ${d ? `<p>Serie ${s.set} de ${s.sets}</p><p class="big">${amount}${d.weight ? ` · ${esc(d.weight)} kg` : ''}</p>` : `<p>${esc(e.para)}</p>`}
+      ${e.aviso ? `<p>⚠️ ${esc(e.aviso)}</p>` : ''}
+      ${l?.segundos ? '<button data-work>⏱️ Cronómetro</button><div id="clock"></div>' : ''}
+      <details${d ? '' : ' open'}><summary>Cómo se hace</summary><ol>${e.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
+      ${l ? `<details><summary>Cambiar peso, ${l.segundos ? 'tiempo' : 'repeticiones'} o series</summary>${liftForm(l)}</details>` : ''}</div>
+    <div class="row">${!next ? `<button class="primary" data-step="${steps.length}">Terminar</button>`
+      : s.rest ? `<button class="primary" data-rest>Descanso ${s.rest} s</button>`
+      : `<button class="primary" data-step="${i + 1}">Siguiente ejercicio →</button>`}
+      ${i ? `<button data-step="${i - 1}">← Atrás</button>` : ''}</div>${mark}`;
+  paintClock();
+}
 
 /* ---------- Cronómetro ---------- */
 const FIELDS = { prep: 'Preparación (s)', work: 'Trabajo (s)', rest: 'Descanso (s)', reps: 'Repeticiones', sets: 'Series', setRest: 'Descanso entre series (s)' };
@@ -130,10 +190,11 @@ function paintClock() {
   const el = $('#clock');
   if (!el) return;
   const v = timer.view();
+  if (tab === 'sesion' && !v) return void (el.innerHTML = '');
   const names = { prep: 'Prepárate', work: '¡APRIETA!', rest: 'Descansa' };
   if (!v) el.innerHTML = '<div class="timer"><div class="num">0:00</div></div>';
   else if (v.done) el.innerHTML = '<div class="timer work"><div class="num">💪</div><p>¡Terminado!</p></div>';
-  else el.innerHTML = `<div class="timer ${v.type}"><p>${names[v.type]}${v.paused ? ' (pausado)' : ''}</p><div class="num">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</div><p>Rep ${v.rep}/${esc(timer.config.reps)} · Serie ${v.set}/${esc(timer.config.sets)}</p></div>`;
+  else el.innerHTML = `<div class="timer ${v.type}"><p>${names[v.type]}${v.paused ? ' (pausado)' : ''}</p><div class="num">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</div>${tab === 'sesion' ? '' : `<p>Rep ${v.rep}/${esc(timer.config.reps)} · Serie ${v.set}/${esc(timer.config.sets)}</p>`}</div>`;
 }
 
 /* ---------- Pesos ---------- */
@@ -231,7 +292,7 @@ async function enter(name, pass) {
 }
 
 /* ---------- Eventos ---------- */
-const VIEWS = { calendario, plan: planView, ejercicios, crono, pesos, pique };
+const VIEWS = { calendario, plan: planView, ejercicios, crono, pesos, pique, sesion };
 // Sin sesión solo se ve la pantalla de entrada
 function loginView() {
   view.innerHTML = checking ? '<p class="muted">Cargando…</p>' : `<h1>Escalada 🧗</h1><form id="authForm" class="card">
@@ -246,11 +307,12 @@ function render() {
   $('#tabs').hidden = locked;
   if (locked) { dlg.close(); return loginView(); }
   VIEWS[tab]();
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (tab === 'sesion' ? 'calendario' : tab)));
 }
 
 let wasDone = false;
 function onTimer() {
+  if (tab === 'sesion') return paintClock();
   if (tab !== 'crono') return;
   const done = !!timer.view()?.done;
   if (done && !wasDone) crono(); else paintClock();
@@ -261,8 +323,16 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
-  if (d.tab) { tab = d.tab; render(); scrollTo(0, 0); }
-  else if (d.day) editDay(d.day);
+  if (d.tab) { if (tab === 'sesion') timer.stop(); tab = d.tab; render(); scrollTo(0, 0); }
+  else if (d.day) { if (plan.dias[d.day]) openSession(d.day); else editDay(d.day); }
+  else if (d.mark) editDay(d.mark);
+  else if (d.step) goTo(+d.step);
+  else if ('rest' in d) goTo(session.i, true);
+  else if ('work' in d) {
+    const e = exercises.find(x => x.id === sessionSteps()[session.i].id), secs = current(liftFor(e.id)).secs;
+    timer.setConfig({ prep: 5, work: +secs, rest: 0, reps: 1, sets: 1, setRest: 0 }, e.nombre);
+    timer.start();
+  }
   else if (d.unlift) { if (confirm('¿Borrar este registro?')) { data.marks[d.unlift] = { ...data.marks[d.unlift], deleted: true, ts: Date.now() }; save(); render(); } }
   else if (d.month) { month = new Date(month.getFullYear(), month.getMonth() + +d.month, 1); render(); }
   else if (d.me) { data.me = d.me; save(); render(); }
@@ -288,7 +358,7 @@ document.addEventListener('submit', async e => {
     const amount = 'secs' in v ? { secs: +v.secs } : { reps: +v.reps };
     data.marks[Date.now()] = { test: 'peso', ex: f.dataset.lift, weight: +v.weight, ...amount, sets: +v.sets, rest: +v.rest, date: iso(new Date()), ts: Date.now() };
     save();
-    if (tab === 'pesos' && !dlg.open) return render();
+    if (tab === 'sesion' || (tab === 'pesos' && !dlg.open)) return render();
     // En una tarjeta solo se repinta esa, para no cerrar el día ni mover la pantalla
     const l = lifts.find(x => x.id === f.dataset.lift);
     f.closest('.card').outerHTML = exCard(exercises.find(x => x.id === (l.ejercicio || l.id)));

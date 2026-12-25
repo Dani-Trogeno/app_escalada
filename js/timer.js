@@ -53,11 +53,10 @@ function step() {
   emit();
 }
 
-export function start() {
+export function start(list = phases(config)) {
   // El audio debe crearse al pulsar un botón (requisito de iPhone)
   audio ||= new (window.AudioContext || window.webkitAudioContext)();
   audio.resume();
-  const list = phases(config);
   if (!list.length) return;
   state = { list, i: 0, end: Date.now() + list[0].secs * 1000, paused: false };
   clearInterval(tick);

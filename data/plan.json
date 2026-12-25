@@ -2,11 +2,11 @@
  "nombre": "Enero 2027 · En casa",
  "nota": "Lunes y miércoles. Los ejercicios van por parejas: alterna las series de los dos.",
  "dias": {
-  "2027-01-11": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
-  "2027-01-13": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
-  "2027-01-18": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
-  "2027-01-20": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
-  "2027-01-25": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
-  "2027-01-27": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]}
+  "2027-01-11": {"parejas": true, "titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  "2027-01-13": {"parejas": true, "titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
+  "2027-01-18": {"parejas": true, "titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  "2027-01-20": {"parejas": true, "titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
+  "2027-01-25": {"parejas": true, "titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  "2027-01-27": {"parejas": true, "titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]}
  }
 }
