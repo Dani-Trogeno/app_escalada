@@ -1,0 +1,220 @@
+import { iso, stats, merge, activeDays } from './logic.js';
+import * as timer from './timer.js';
+import * as sync from './sync.js';
+
+const $ = s => document.querySelector(s);
+const view = $('#view'), dlg = $('#dlg');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TIPOS = ['Bloque', 'Vías', 'Roca', 'Fuerza', 'Dedos', 'Otro'];
+const PRUEBAS = { cuelgue: 'Cuelgue máx. 20 mm (s)', dominadas: 'Dominadas máx. (reps)', grado: 'Grado máximo de bloque' };
+
+const KEY = 'escalada';
+let data = { profile: { name: '', group: '', ts: 0 }, sessions: {}, marks: {} };
+try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* datos corruptos */ }
+
+let exercises = [], plan = { dias: [] };
+let tab = 'calendario', month = new Date(), user = null, members = [], unwatch = null, syncError = '';
+let shown = null; // uid del amigo cuyo calendario se está viendo
+
+const save = () => { localStorage.setItem(KEY, JSON.stringify(data)); upload(); };
+
+function fail(e) { syncError = e.code || e.message; render(); }
+function upload() {
+  if (user && data.profile.group) sync.push(data.profile.group, user.uid, data).catch(fail);
+}
+
+async function connect() {
+  unwatch?.();
+  unwatch = null;
+  members = [];
+  syncError = '';
+  const g = data.profile.group;
+  if (!user || !g) return render();
+  try {
+    const remote = await sync.pull(g, user.uid);
+    if (remote) data = merge(data, remote);
+    save();
+    unwatch = sync.watch(g, m => { members = m; if (tab === 'pique' || tab === 'calendario') render(); }, fail);
+  } catch (e) { fail(e); }
+  render();
+}
+
+/* ---------- Calendario ---------- */
+function calendario() {
+  const friend = members.find(m => m.uid === shown);
+  const src = friend || data;
+  const s = stats(src.sessions);
+  const y = month.getFullYear(), m = month.getMonth();
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  let cells = 'LMXJVSD'.split('').map(d => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(offset);
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+    const date = new Date(y, m, d), k = iso(date);
+    const done = src.sessions[k] && !src.sessions[k].deleted;
+    const planned = plan.dias.some(p => p.dow === date.getDay());
+    cells += `<button data-day="${k}" class="${done ? 'done' : ''} ${k === iso(new Date()) ? 'today' : ''}">${d}${planned && !done ? '<i></i>' : ''}</button>`;
+  }
+  const others = members.filter(x => x.uid !== user?.uid);
+  view.innerHTML = `
+    <h1>${friend ? 'Calendario de ' + esc(friend.profile?.name) : 'Mi calendario'}</h1>
+    ${others.length ? `<div class="row"><button data-who="" class="${friend ? '' : 'primary'}">Yo</button>${others.map(o => `<button data-who="${esc(o.uid)}" class="${o.uid === shown ? 'primary' : ''}">${esc(o.profile?.name)}</button>`).join('')}</div>` : ''}
+    <div class="stats"><div><b>${s.week}</b>semana</div><div><b>${s.month}</b>mes</div><div><b>${s.streak}</b>sem. de racha</div></div>
+    <div class="row between"><button data-month="-1">‹</button><h2 style="margin:0">${esc(month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}</h2><button data-month="1">›</button></div>
+    <div class="cal" style="margin-top:10px">${cells}</div>
+    <p class="muted">Verde: entrenado · Punto azul: día del plan</p>`;
+}
+
+function editDay(k) {
+  const friend = members.find(m => m.uid === shown);
+  const s = (friend || data).sessions[k];
+  const has = s && !s.deleted;
+  const title = new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  if (friend) {
+    dlg.innerHTML = `<h3>${esc(title)}</h3>${has ? `<p>${esc(s.type)} · ${esc(s.minutes)} min</p><p>${esc(s.note)}</p>` : '<p class="muted">No entrenó.</p>'}<button data-close>Cerrar</button>`;
+  } else {
+    dlg.innerHTML = `<form id="dayForm" data-day="${k}"><h3>${esc(title)}</h3>
+      <label>Tipo<select name="type">${TIPOS.map(t => `<option ${has && s.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label>Minutos<input name="minutes" type="number" min="1" max="600" value="${has ? esc(s.minutes) : 90}" required></label>
+      <label>Notas<textarea name="note" rows="3" maxlength="300">${has ? esc(s.note) : ''}</textarea></label>
+      <div class="row"><button class="primary">Guardar entreno</button>${has ? '<button type="button" data-delete>Borrar</button>' : ''}<button type="button" data-close>Cancelar</button></div></form>`;
+  }
+  dlg.showModal();
+}
+
+/* ---------- Plan y ejercicios ---------- */
+const exCard = e => `<div class="card"><div class="row between"><h3>${esc(e.nombre)}</h3><span class="tag">${esc(e.cat)}</span></div>
+  <p class="muted">${esc(e.para)}</p>${e.aviso ? `<p>⚠️ ${esc(e.aviso)}</p>` : ''}
+  <details><summary>Cómo se hace</summary><ol>${e.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol></details>
+  ${e.crono ? `<button data-timer="${esc(e.id)}">⏱️ Cronometrar</button>` : ''}</div>`;
+
+function planView() {
+  const DOW = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  view.innerHTML = `<h1>${esc(plan.nombre)}</h1><p class="muted">${esc(plan.nota)}</p>` + plan.dias.map(d =>
+    `<h2>${DOW[d.dow]} · ${esc(d.titulo)}${d.dow === new Date().getDay() ? ' 👈 hoy' : ''}</h2>` +
+    d.ejercicios.map(id => exercises.find(e => e.id === id)).filter(Boolean).map(exCard).join('')).join('');
+}
+
+const ejercicios = () => { view.innerHTML = '<h1>Ejercicios</h1>' + exercises.map(exCard).join(''); };
+
+/* ---------- Cronómetro ---------- */
+const FIELDS = { prep: 'Preparación (s)', work: 'Trabajo (s)', rest: 'Descanso (s)', reps: 'Repeticiones', sets: 'Series', setRest: 'Descanso entre series (s)' };
+function crono() {
+  const running = timer.view();
+  view.innerHTML = `<h1>Cronómetro</h1><p class="muted">${esc(timer.label)}</p><div id="clock"></div>
+    <div class="row" style="margin:12px 0">${running ? '<button class="primary" data-toggle>Pausa / Seguir</button><button data-stop>Parar</button>' : '<button class="primary" data-start>Empezar</button>'}</div>
+    ${running ? '' : `<form id="timerForm" class="card grid2">${Object.entries(FIELDS).map(([k, t]) => `<label>${t}<input type="number" name="${k}" min="${k === 'work' || k === 'reps' || k === 'sets' ? 1 : 0}" max="3600" value="${esc(timer.config[k])}"></label>`).join('')}</form>`}`;
+  paintClock();
+}
+function paintClock() {
+  const el = $('#clock');
+  if (!el) return;
+  const v = timer.view();
+  const names = { prep: 'Prepárate', work: '¡APRIETA!', rest: 'Descansa' };
+  if (!v) el.innerHTML = '<div class="timer"><div class="num">0:00</div></div>';
+  else if (v.done) el.innerHTML = '<div class="timer work"><div class="num">💪</div><p>¡Terminado!</p></div>';
+  else el.innerHTML = `<div class="timer ${v.type}"><p>${names[v.type]}${v.paused ? ' (pausado)' : ''}</p><div class="num">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</div><p>Rep ${v.rep}/${esc(timer.config.reps)} · Serie ${v.set}/${esc(timer.config.sets)}</p></div>`;
+}
+
+/* ---------- Pique ---------- */
+function best(marks, test) {
+  const values = Object.values(marks || {}).filter(x => x.test === test && !x.deleted).map(x => x.value);
+  if (!values.length) return '—';
+  // Los grados (6a+, V4…) se comparan como texto "natural"
+  return values.sort((a, b) => String(a).localeCompare(String(b), 'es', { numeric: true })).at(-1);
+}
+
+function pique() {
+  const me = { uid: user?.uid, ...data };
+  const all = [me, ...members.filter(m => m.uid !== user?.uid)];
+  const rows = all.map(m => ({ m, s: stats(m.sessions) })).sort((a, b) => b.s.month - a.s.month || b.s.week - a.s.week);
+  const name = m => esc(m.profile?.name || 'Yo');
+  const taunts = all.filter(m => m.profile?.taunt).sort((a, b) => b.profile.ts - a.profile.ts);
+  view.innerHTML = `<h1>Pique 🔥</h1>
+    <div class="card"><table><tr><th></th><th>Semana</th><th>Mes</th><th>Total</th><th>Racha</th></tr>
+      ${rows.map((r, i) => `<tr><td>${all.length > 1 && i === 0 && r.s.month ? '👑 ' : ''}${name(r.m)}</td><td>${r.s.week}</td><td>${r.s.month}</td><td>${r.s.total}</td><td>${r.s.streak}</td></tr>`).join('')}</table></div>
+    <div class="card"><h3>Récords</h3><table><tr><th></th>${all.map(m => `<th>${name(m)}</th>`).join('')}</tr>
+      ${Object.entries(PRUEBAS).map(([k, t]) => `<tr><td>${t}</td>${all.map(m => `<td>${esc(best(m.marks, k))}</td>`).join('')}</tr>`).join('')}</table>
+      <form id="markForm" class="row" style="margin-top:10px"><select name="test">${Object.entries(PRUEBAS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><input name="value" placeholder="Tu marca (ej. 25 o 6b+)" maxlength="10" required><button>Apuntar marca</button></form></div>
+    ${taunts.map(m => `<div class="card">💬 <b>${name(m)}:</b> ${esc(m.profile.taunt)}</div>`).join('')}
+    ${account()}`;
+}
+
+function account() {
+  const p = data.profile;
+  const err = syncError ? `<p>⚠️ No se pudo sincronizar (${esc(syncError)})</p>` : '';
+  if (!sync.enabled) return `<div class="card"><h3>Jugar con tu amigo</h3><p class="muted">La sincronización aún no está configurada. De momento todo se guarda solo en este móvil (pasos en el README).</p></div>`;
+  if (!user) return `<form id="authForm" class="card"><h3>Entra para picaros</h3>${err}
+    <label>Email<input name="email" type="email" required autocomplete="email"></label>
+    <label>Contraseña (mín. 6)<input name="pass" type="password" minlength="6" required autocomplete="current-password"></label>
+    <div class="row"><button class="primary" value="login">Entrar</button><button value="register">Crear cuenta</button></div></form>`;
+  return `<form id="profileForm" class="card"><h3>Mi perfil</h3>${err}
+    <label>Nombre<input name="name" maxlength="20" value="${esc(p.name)}" required></label>
+    <label>Código de grupo (el mismo los dos, difícil de adivinar)<input name="group" pattern="[A-Za-z0-9_\\-]{8,40}" value="${esc(p.group)}" required></label>
+    <label>Mensaje para picar<input name="taunt" maxlength="120" value="${esc(p.taunt)}" placeholder="¿Hoy tampoco vas al roco?"></label>
+    <div class="row"><button class="primary">Guardar</button><button type="button" data-logout>Cerrar sesión</button></div></form>`;
+}
+
+/* ---------- Eventos ---------- */
+const VIEWS = { calendario, plan: planView, ejercicios, crono, pique };
+function render() {
+  VIEWS[tab]();
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+}
+
+let wasDone = false;
+function onTimer() {
+  if (tab !== 'crono') return;
+  const done = !!timer.view()?.done;
+  if (done && !wasDone) crono(); else paintClock();
+  wasDone = done;
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.tab) { tab = d.tab; render(); scrollTo(0, 0); }
+  else if (d.day) editDay(d.day);
+  else if (d.month) { month = new Date(month.getFullYear(), month.getMonth() + +d.month, 1); render(); }
+  else if ('who' in d) { shown = d.who || null; render(); }
+  else if ('close' in d) dlg.close();
+  else if ('delete' in d) { data.sessions[$('#dayForm').dataset.day] = { deleted: true, ts: Date.now() }; save(); dlg.close(); render(); }
+  else if (d.timer) { const ex = exercises.find(x => x.id === d.timer); timer.setConfig(ex.crono, ex.nombre); tab = 'crono'; render(); scrollTo(0, 0); }
+  else if ('start' in d) { if ($('#timerForm').reportValidity()) { timer.start(); crono(); } }
+  else if ('toggle' in d) timer.toggle();
+  else if ('stop' in d) { timer.stop(); crono(); }
+  else if ('logout' in d) sync.logout();
+});
+
+document.addEventListener('input', e => {
+  if (e.target.form?.id !== 'timerForm') return;
+  const values = Object.fromEntries([...new FormData(e.target.form)].map(([k, v]) => [k, Math.max(0, Math.min(3600, +v || 0))]));
+  timer.setConfig(values);
+});
+
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, v = Object.fromEntries(new FormData(f));
+  if (f.id === 'dayForm') {
+    data.sessions[f.dataset.day] = { type: v.type, minutes: +v.minutes, note: v.note, ts: Date.now() };
+    save(); dlg.close(); render();
+  } else if (f.id === 'markForm') {
+    const value = v.test === 'grado' ? v.value.trim() : parseFloat(v.value.replace(',', '.'));
+    if (value === '' || Number.isNaN(value)) return alert('Escribe un número');
+    data.marks[Date.now()] = { test: v.test, value, date: iso(new Date()), ts: Date.now() };
+    save(); render();
+  } else if (f.id === 'authForm') {
+    try { await sync[e.submitter?.value === 'register' ? 'register' : 'login'](v.email, v.pass); }
+    catch (err) { fail(err); }
+  } else if (f.id === 'profileForm') {
+    data.profile = { name: v.name.trim(), group: v.group.trim(), taunt: v.taunt.trim(), ts: Date.now() };
+    save(); connect();
+  }
+});
+
+timer.onChange(onTimer);
+
+const load = async url => (await fetch(url)).json();
+[exercises, plan] = await Promise.all([load('data/exercises.json'), load('data/plan.json')]);
+render();
+if (sync.enabled) sync.init(u => { user = u; if (!u) { shown = null; } connect(); }).catch(fail);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

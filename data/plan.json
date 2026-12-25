@@ -1,0 +1,10 @@
+{
+ "version": 1,
+ "nombre": "Bloque 1 · Base y técnica",
+ "nota": "Plan inicial genérico (4 semanas, 3 días). Dinos vuestro nivel y lo ajustamos.",
+ "dias": [
+  {"dow":1,"titulo":"Técnica y volumen","ejercicios":["calentamiento","tecnica","volumen","antagonistas","estirar"]},
+  {"dow":3,"titulo":"Fuerza","ejercicios":["calentamiento","proyecto","dominadas","core","estirar"]},
+  {"dow":5,"titulo":"Resistencia","ejercicios":["calentamiento","cuatro","antagonistas","estirar"]}
+ ]
+}

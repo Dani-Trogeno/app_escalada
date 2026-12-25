@@ -1,0 +1,46 @@
+// Funciones puras (sin DOM), probadas en tests/logic.test.js
+export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+export const activeDays = sessions => Object.keys(sessions || {}).filter(k => !sessions[k].deleted).sort();
+
+const monday = d => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return m; };
+
+export function stats(sessions, now = new Date()) {
+  const days = activeDays(sessions);
+  const week = iso(monday(now)), today = iso(now), month = today.slice(0, 7);
+  const weeks = new Set(days.map(k => iso(monday(new Date(k + 'T12:00')))));
+  // Racha: semanas seguidas con al menos un entreno (la actual aún puede estar vacía)
+  let streak = 0;
+  const w = monday(now);
+  if (!weeks.has(iso(w))) w.setDate(w.getDate() - 7);
+  while (weeks.has(iso(w))) { streak++; w.setDate(w.getDate() - 7); }
+  return {
+    week: days.filter(k => k >= week && k <= today).length,
+    month: days.filter(k => k.startsWith(month) && k <= today).length,
+    total: days.length,
+    streak,
+  };
+}
+
+// Fusiona dos copias de los datos: en cada entrada gana la más reciente
+export function merge(a, b) {
+  const out = { ...a, sessions: { ...a.sessions }, marks: { ...a.marks } };
+  for (const field of ['sessions', 'marks'])
+    for (const [k, v] of Object.entries(b[field] || {}))
+      if (!out[field][k] || v.ts > out[field][k].ts) out[field][k] = v;
+  if (b.profile && (b.profile.ts || 0) > (a.profile?.ts || 0)) out.profile = b.profile;
+  return out;
+}
+
+// Convierte una configuración de cronómetro en la lista de fases
+export function phases({ prep, work, rest, reps, sets, setRest }) {
+  const list = [];
+  if (prep > 0) list.push({ type: 'prep', secs: prep, rep: 1, set: 1 });
+  for (let set = 1; set <= sets; set++)
+    for (let rep = 1; rep <= reps; rep++) {
+      list.push({ type: 'work', secs: work, rep, set });
+      if (rep < reps && rest > 0) list.push({ type: 'rest', secs: rest, rep, set });
+      else if (rep === reps && set < sets && setRest > 0) list.push({ type: 'rest', secs: setRest, rep, set });
+    }
+  return list;
+}

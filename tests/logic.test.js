@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { stats, merge, phases } from '../js/logic.js';
+
+const s = (...days) => Object.fromEntries(days.map(d => [d, { ts: 1 }]));
+
+test('semana, mes y racha', () => {
+  const r = stats(s('2026-12-14', '2026-12-23', '2026-12-24', '2026-11-30'), new Date(2026, 11, 25));
+  assert.deepEqual(r, { week: 2, month: 3, total: 4, streak: 2 });
+});
+
+test('la racha no se rompe si la semana actual aún está vacía', () => {
+  assert.equal(stats(s('2026-12-16'), new Date(2026, 11, 21)).streak, 1);
+});
+
+test('merge: gana la entrada más reciente, incluidos los borrados', () => {
+  const a = { sessions: { d: { ts: 1 }, e: { ts: 5 } }, marks: {}, profile: { ts: 2 } };
+  const b = { sessions: { d: { ts: 2, deleted: true }, e: { ts: 3, deleted: true } }, marks: {}, profile: { ts: 1 } };
+  const m = merge(a, b);
+  assert.equal(m.sessions.d.deleted, true);
+  assert.equal(m.sessions.e.deleted, undefined);
+  assert.equal(m.profile.ts, 2);
+});
+
+test('fases de repeaters', () => {
+  const p = phases({ prep: 10, work: 7, rest: 3, reps: 6, sets: 3, setRest: 180 });
+  assert.equal(p.filter(x => x.type === 'work').length, 18);
+  assert.equal(p.reduce((n, x) => n + x.secs, 0), 10 + 18 * 7 + 15 * 3 + 2 * 180);
+});
