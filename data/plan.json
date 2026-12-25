@@ -1,21 +1,16 @@
 {
- "nombre": "Enero 2027 · Base y técnica",
- "nota": "Borrador genérico, pendiente de ajustar a vuestro nivel.",
+ "nombre": "Enero 2027 · En casa",
+ "nota": "Lunes y miércoles. Los ejercicios van por parejas: alterna las series de los dos.",
  "dias": {
-  "2026-12-28": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2026-12-30": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-01": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]},
-  "2027-01-04": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2027-01-06": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-08": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]},
-  "2027-01-11": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2027-01-13": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-15": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]},
-  "2027-01-18": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2027-01-20": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-22": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]},
-  "2027-01-25": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2027-01-27": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-29": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]}
+  "2026-12-28": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  "2026-12-30": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas"]},
+  "2027-01-04": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  "2027-01-06": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas"]},
+  "2027-01-11": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  "2027-01-13": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas"]},
+  "2027-01-18": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  "2027-01-20": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas"]},
+  "2027-01-25": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  "2027-01-27": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas"]}
  }
 }
