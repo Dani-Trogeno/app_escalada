@@ -2,10 +2,6 @@
  "nombre": "Enero 2027 · En casa",
  "nota": "Lunes y miércoles. Los ejercicios van por parejas: alterna las series de los dos.",
  "dias": {
-  "2026-12-28": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
-  "2026-12-30": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
-  "2027-01-04": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
-  "2027-01-06": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
   "2027-01-11": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
   "2027-01-13": {"titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
   "2027-01-18": {"titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
