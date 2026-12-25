@@ -1,4 +1,4 @@
-import { iso, stats, merge, activeDays } from './logic.js';
+import { iso, stats, merge, activeDays, rm } from './logic.js';
 import * as timer from './timer.js';
 import * as sync from './sync.js';
 
@@ -15,7 +15,7 @@ const DOMAIN = '@escalada-dani-y-miquel.firebaseapp.com';
 let data = { profile: { name: '', group: '', ts: 0 }, sessions: {}, marks: {} };
 try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* datos corruptos */ }
 
-let exercises = [], plan = { dias: {} }, log = { personas: [] };
+let exercises = [], plan = { dias: {} }, log = { personas: [] }, lifts = [];
 let tab = 'calendario', month = new Date(), user = null, members = [], unwatch = null, syncError = '';
 let checking = sync.enabled; // true hasta saber si hay una sesión guardada
 let offline = false; // sin conexión en un móvil que ya había entrado
@@ -43,7 +43,7 @@ async function connect() {
     if (remote) data = merge(data, remote);
     data.profile = { ...data.profile, name: USERS[id] };
     save();
-    unwatch = sync.watch(g, m => { members = m.filter(x => USERS[x.owner] && x.owner !== id).map(x => ({ ...x, profile: { ...x.profile, name: USERS[x.owner] } })); if (tab === 'pique' || tab === 'calendario') render(); }, fail);
+    unwatch = sync.watch(g, m => { members = m.filter(x => USERS[x.owner] && x.owner !== id).map(x => ({ ...x, profile: { ...x.profile, name: USERS[x.owner] } })); if (tab === 'pique' || tab === 'calendario') render(); /* Pesos no, para no borrar lo que se escribe */ }, fail);
   } catch (e) { fail(e); }
   render();
 }
@@ -135,6 +135,28 @@ function paintClock() {
   else el.innerHTML = `<div class="timer ${v.type}"><p>${names[v.type]}${v.paused ? ' (pausado)' : ''}</p><div class="num">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</div><p>Rep ${v.rep}/${esc(timer.config.reps)} · Serie ${v.set}/${esc(timer.config.sets)}</p></div>`;
 }
 
+/* ---------- Pesos ---------- */
+const liftsOf = (marks, id) => Object.entries(marks || {}).filter(([, x]) => x.test === 'peso' && x.ex === id && !x.deleted)
+  .sort(([, a], [, b]) => b.date.localeCompare(a.date) || b.ts - a.ts);
+const liftText = (e, x) => `${esc(x.weight)} kg · ${esc(x.sets)}×${esc(x.reps)} · descanso ${esc(x.rest)} s${e.corporal ? '' : ` · RM ≈ ${rm(x.weight, x.reps)} kg`}`;
+const shortDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+
+function pesos() {
+  const me = mine(), other = friend();
+  view.innerHTML = '<h1>Pesos</h1>' + lifts.map(e => {
+    const history = liftsOf(me.marks, e.id), last = history[0]?.[1], theirs = liftsOf(other?.marks, e.id)[0]?.[1];
+    const field = (name, label, value, min, step = 1) => `<label>${label}<input type="number" inputmode="decimal" name="${name}" min="${min}" max="999" step="${step}" value="${esc(value)}" required></label>`;
+    return `<div class="card"><h3>${esc(e.nombre)}</h3><p class="muted">Propuesto: ${esc(e.series)}×${esc(e.reps)}, descanso ${esc(e.descanso)} s. ${esc(e.nota)}</p>
+      <p>${last ? `<b>Última (${shortDate(last.date)}):</b> ${liftText(e, last)}` : 'Aún no has apuntado nada.'}</p>
+      ${theirs ? `<p class="muted">${esc(other.profile.name)} (${shortDate(theirs.date)}): ${liftText(e, theirs)}</p>` : ''}
+      <details><summary>Apuntar</summary><form class="liftForm grid2" data-ex="${esc(e.id)}">
+        ${field('weight', 'Peso (kg)', last?.weight ?? '', 0, 0.25)}${field('reps', 'Repeticiones', last?.reps ?? e.reps, 1)}
+        ${field('sets', 'Series', last?.sets ?? e.series, 1)}${field('rest', 'Descanso (s)', last?.rest ?? e.descanso, 0)}
+        <button class="primary">Guardar</button></form></details>
+      ${history.length ? `<details><summary>Historial (${history.length})</summary>${history.map(([id, x]) => `<div class="row between"><span class="muted">${shortDate(x.date)}: ${liftText(e, x)}</span><button data-unlift="${esc(id)}" aria-label="Borrar">✕</button></div>`).join('')}</details>` : ''}</div>`;
+  }).join('');
+}
+
 /* ---------- Pique ---------- */
 function best(marks, test) {
   const values = Object.values(marks || {}).filter(x => x.test === test && !x.deleted).map(x => x.value);
@@ -184,7 +206,7 @@ async function enter(name, pass) {
 }
 
 /* ---------- Eventos ---------- */
-const VIEWS = { calendario, plan: planView, ejercicios, crono, pique };
+const VIEWS = { calendario, plan: planView, ejercicios, crono, pesos, pique };
 // Sin sesión solo se ve la pantalla de entrada
 function loginView() {
   view.innerHTML = checking ? '<p class="muted">Cargando…</p>' : `<h1>Escalada 🧗</h1><form id="authForm" class="card">
@@ -216,6 +238,7 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); scrollTo(0, 0); }
   else if (d.day) editDay(d.day);
+  else if (d.unlift) { if (confirm('¿Borrar este registro?')) { data.marks[d.unlift] = { ...data.marks[d.unlift], deleted: true, ts: Date.now() }; save(); render(); } }
   else if (d.month) { month = new Date(month.getFullYear(), month.getMonth() + +d.month, 1); render(); }
   else if (d.me) { data.me = d.me; save(); render(); }
   else if ('close' in d) dlg.close();
@@ -236,7 +259,10 @@ document.addEventListener('input', e => {
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f));
-  if (f.id === 'dayForm') {
+  if (f.classList.contains('liftForm')) {
+    data.marks[Date.now()] = { test: 'peso', ex: f.dataset.ex, weight: +v.weight, reps: +v.reps, sets: +v.sets, rest: +v.rest, date: iso(new Date()), ts: Date.now() };
+    save(); render();
+  } else if (f.id === 'dayForm') {
     data.sessions[f.dataset.day] = { done: e.submitter?.value !== 'no', note: v.note, ts: Date.now() };
     save(); dlg.close(); render();
   } else if (f.id === 'markForm') {
@@ -256,7 +282,7 @@ document.addEventListener('submit', async e => {
 timer.onChange(onTimer);
 
 const load = async url => (await fetch(url)).json();
-[exercises, plan, log] = await Promise.all(['exercises', 'plan', 'registro'].map(n => load(`data/${n}.json`)));
+[exercises, plan, log, lifts] = await Promise.all(['exercises', 'plan', 'registro', 'pesos'].map(n => load(`data/${n}.json`)));
 if (!sync.enabled) members = log.personas.map(fromLog);
 render();
 if (sync.enabled) sync.init(u => {
