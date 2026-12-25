@@ -1,4 +1,9 @@
-// Pega aquí la configuración web de tu proyecto Firebase (ver README).
-// No es secreta: la seguridad la ponen las reglas de firestore.rules.
-// Mientras esté en null la app funciona igual, pero solo en tu móvil.
-export const firebaseConfig = null;
+// Configuración web de Firebase. No es secreta: la seguridad la ponen las reglas de firestore.rules.
+export const firebaseConfig = {
+  apiKey: 'AIzaSyB6jVr40rC4XF3V-NY-mChi6g1mmS_EiYQ',
+  authDomain: 'escalada-dani-y-miquel.firebaseapp.com',
+  projectId: 'escalada-dani-y-miquel',
+  storageBucket: 'escalada-dani-y-miquel.firebasestorage.app',
+  messagingSenderId: '135085621899',
+  appId: '1:135085621899:web:f7937d43bc6c5283794a8e',
+};

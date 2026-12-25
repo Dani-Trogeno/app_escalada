@@ -147,9 +147,17 @@ function pique() {
     ${account()}`;
 }
 
+const ERRORS = {
+  'auth/invalid-credential': 'email o contraseña incorrectos',
+  'auth/email-already-in-use': 'ese email ya tiene cuenta, pulsa Entrar',
+  'auth/configuration-not-found': 'falta activar Authentication en Firebase',
+  'auth/operation-not-allowed': 'falta activar Correo/contraseña en Firebase',
+  'permission-denied': 'revisa la base de datos y las reglas en Firebase',
+};
+
 function account() {
   const p = data.profile;
-  const err = syncError ? `<p>⚠️ No se pudo sincronizar (${esc(syncError)})</p>` : '';
+  const err = syncError ? `<p>⚠️ No se pudo sincronizar (${esc(ERRORS[syncError] || syncError)})</p>` : '';
   if (!sync.enabled) return `<div class="card"><h3>¿Quién eres en este móvil?</h3><div class="row">${members.map(m => `<button data-me="${esc(m.uid)}" class="${m.uid === myId() ? 'primary' : ''}">${esc(m.profile.name)}</button>`).join('')}</div>
     <p class="muted">Marca tus días en el calendario. Para que os veáis el uno al otro falta activar la sincronización.</p></div>`;
   if (!user) return `<form id="authForm" class="card"><h3>Entra para picaros</h3>${err}
