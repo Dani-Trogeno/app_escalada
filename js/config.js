@@ -7,3 +7,7 @@ export const firebaseConfig = {
   messagingSenderId: '135085621899',
   appId: '1:135085621899:web:f7937d43bc6c5283794a8e',
 };
+
+// En false mientras se programa la app: sin usuario ni contraseña, se entra como Dani y los datos
+// se quedan en el dispositivo (sin sincronizar). Ponlo en true para volver al acceso normal.
+export const LOGIN = false;
