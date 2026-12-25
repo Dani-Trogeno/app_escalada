@@ -18,6 +18,8 @@ try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /*
 let exercises = [], plan = { dias: {} }, log = { personas: [] };
 let tab = 'calendario', month = new Date(), user = null, members = [], unwatch = null, syncError = '';
 let shown = null; // uid del amigo cuyo calendario se está viendo
+let checking = sync.enabled; // true hasta saber si hay una sesión guardada
+let offline = false; // sin conexión en un móvil que ya había entrado
 
 const save = () => { localStorage.setItem(KEY, JSON.stringify(data)); upload(); };
 
@@ -167,10 +169,7 @@ function account() {
   const err = syncError ? `<p>⚠️ No se pudo (${esc(ERRORS[syncError] || syncError)})</p>` : '';
   if (!sync.enabled) return `<div class="card"><h3>¿Quién eres en este móvil?</h3><div class="row">${members.map(m => `<button data-me="${esc(m.uid)}" class="${m.uid === myId() ? 'primary' : ''}">${esc(m.profile.name)}</button>`).join('')}</div>
     <p class="muted">Marca tus días en el calendario. Para que os veáis el uno al otro falta activar la sincronización.</p></div>`;
-  if (!user) return `<form id="authForm" class="card"><h3>Entrar</h3>${err}
-    <label>Usuario<input name="user" required autocomplete="username" autocapitalize="none" placeholder="Usuario"></label>
-    <label>Contraseña (mín. 6)<input name="pass" type="password" minlength="6" required autocomplete="current-password"></label>
-    <button class="primary">Entrar</button><p class="muted">Solo hace falta entrar una vez en cada móvil.</p></form>`;
+  if (!user) return `<div class="card"><p class="muted">Sin conexión: los cambios se subirán cuando vuelvas a abrir la app con internet.</p></div>`;
   return `<form id="profileForm" class="card"><h3>${esc(p.name)}</h3>${err}
     <label>Mensaje para picar<input name="taunt" maxlength="120" value="${esc(p.taunt)}" placeholder="¿Hoy tampoco vas al roco?"></label>
     <div class="row"><button class="primary">Guardar</button><button type="button" data-logout>Cerrar sesión</button></div></form>`;
@@ -185,7 +184,19 @@ async function enter(name, pass) {
 
 /* ---------- Eventos ---------- */
 const VIEWS = { calendario, plan: planView, ejercicios, crono, pique };
+// Sin sesión solo se ve la pantalla de entrada
+function loginView() {
+  view.innerHTML = checking ? '<p class="muted">Cargando…</p>' : `<h1>Escalada 🧗</h1><form id="authForm" class="card">
+    ${syncError ? `<p>⚠️ No se pudo entrar (${esc(ERRORS[syncError] || syncError)})</p>` : ''}
+    <label>Usuario<input name="user" required autocomplete="username" autocapitalize="none"></label>
+    <label>Contraseña<input name="pass" type="password" required autocomplete="current-password"></label>
+    <button class="primary">Entrar</button></form>`;
+}
+
 function render() {
+  const locked = sync.enabled && !user && !offline;
+  $('#tabs').hidden = locked;
+  if (locked) { dlg.close(); return loginView(); }
   VIEWS[tab]();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
 }
@@ -248,5 +259,11 @@ const load = async url => (await fetch(url)).json();
 [exercises, plan, log] = await Promise.all(['exercises', 'plan', 'registro'].map(n => load(`data/${n}.json`)));
 if (!sync.enabled) members = log.personas.map(fromLog);
 render();
-if (sync.enabled) sync.init(u => { user = u; if (!u) { shown = null; } connect(); }).catch(fail);
+if (sync.enabled) sync.init(u => {
+  user = u;
+  checking = false;
+  offline = false;
+  if (!u) { shown = null; tab = 'calendario'; timer.stop(); }
+  connect();
+}).catch(e => { checking = false; offline = !!data.owner; fail(e); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

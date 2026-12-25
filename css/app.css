@@ -12,6 +12,7 @@ button{cursor:pointer}button.primary{background:var(--accent);border-color:var(-
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 #tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs[hidden]{display:none}
 #tabs button{flex:1;border:0;background:none;padding:8px 0;font-size:1.2rem}
 #tabs span{display:block;font-size:.68rem;color:var(--muted)}#tabs button.on span{color:var(--accent);font-weight:700}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
