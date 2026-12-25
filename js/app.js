@@ -8,8 +8,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const PRUEBAS = { cuelgue: 'Cuelgue máx. 20 mm (s)', dominadas: 'Dominadas máx. (reps)', grado: 'Grado máximo de bloque' };
 
 const KEY = 'escalada';
-// Solo hay dos usuarios. Por dentro Firebase pide un email, así que se forma a partir del usuario.
-const USERS = { dani: 'Dani', miquel: 'Miquel' };
+// Solo hay dos usuarios, creados de antemano. Firebase pide un email: se forma a partir del usuario.
+const USERS = { escaladadani: 'Dani', escaladamiquel: 'Miquel' };
 const GROUP = 'dani-miquel';
 const DOMAIN = '@escalada-dani-y-miquel.firebaseapp.com';
 let data = { profile: { name: '', group: '', ts: 0 }, sessions: {}, marks: {} };
@@ -156,8 +156,7 @@ function pique() {
 }
 
 const ERRORS = {
-  usuario: 'el usuario es Dani o Miquel',
-  'auth/invalid-credential': 'contraseña incorrecta',
+  'auth/invalid-credential': 'usuario o contraseña incorrectos',
   'auth/configuration-not-found': 'falta activar Authentication en Firebase',
   'auth/operation-not-allowed': 'falta activar Correo/contraseña en Firebase',
   'permission-denied': 'revisa la base de datos y las reglas en Firebase',
@@ -169,24 +168,19 @@ function account() {
   if (!sync.enabled) return `<div class="card"><h3>¿Quién eres en este móvil?</h3><div class="row">${members.map(m => `<button data-me="${esc(m.uid)}" class="${m.uid === myId() ? 'primary' : ''}">${esc(m.profile.name)}</button>`).join('')}</div>
     <p class="muted">Marca tus días en el calendario. Para que os veáis el uno al otro falta activar la sincronización.</p></div>`;
   if (!user) return `<form id="authForm" class="card"><h3>Entrar</h3>${err}
-    <label>Usuario<input name="user" required autocomplete="username" autocapitalize="none" placeholder="Dani o Miquel"></label>
+    <label>Usuario<input name="user" required autocomplete="username" autocapitalize="none" placeholder="Usuario"></label>
     <label>Contraseña (mín. 6)<input name="pass" type="password" minlength="6" required autocomplete="current-password"></label>
-    <button class="primary">Entrar</button><p class="muted">La primera vez, la contraseña que pongas queda como la tuya.</p></form>`;
+    <button class="primary">Entrar</button><p class="muted">Solo hace falta entrar una vez en cada móvil.</p></form>`;
   return `<form id="profileForm" class="card"><h3>${esc(p.name)}</h3>${err}
     <label>Mensaje para picar<input name="taunt" maxlength="120" value="${esc(p.taunt)}" placeholder="¿Hoy tampoco vas al roco?"></label>
     <div class="row"><button class="primary">Guardar</button><button type="button" data-logout>Cerrar sesión</button></div></form>`;
 }
 
-// Un solo botón: entra, y si la cuenta aún no existe la crea
 async function enter(name, pass) {
   const id = name.trim().toLowerCase();
-  if (!USERS[id]) return fail({ code: 'usuario' });
-  try { await sync.login(id + DOMAIN, pass); }
-  catch (e) {
-    if (e.code !== 'auth/invalid-credential') return fail(e);
-    try { await sync.register(id + DOMAIN, pass); }
-    catch (e2) { fail(e2.code === 'auth/email-already-in-use' ? e : e2); }
-  }
+  if (!USERS[id]) return fail({ code: 'auth/invalid-credential' });
+  try { await sync.login(id + DOMAIN, pass.trim().toLowerCase()); }
+  catch (e) { fail(e); }
 }
 
 /* ---------- Eventos ---------- */

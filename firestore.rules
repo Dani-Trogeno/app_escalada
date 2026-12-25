@@ -4,7 +4,7 @@ service cloud.firestore {
     // Solo Dani y Miquel pueden leer; cada uno solo escribe lo suyo.
     function esDeLaCordada() {
       return request.auth != null && request.auth.token.email in
-        ['dani@escalada-dani-y-miquel.firebaseapp.com', 'miquel@escalada-dani-y-miquel.firebaseapp.com'];
+        ['escaladadani@escalada-dani-y-miquel.firebaseapp.com', 'escaladamiquel@escalada-dani-y-miquel.firebaseapp.com'];
     }
     match /groups/{group}/members/{uid} {
       allow read: if esDeLaCordada();

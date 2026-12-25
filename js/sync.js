@@ -14,7 +14,6 @@ export async function init(onUser) {
   a.onAuthStateChanged(auth, onUser);
 }
 
-export const register = (email, pass) => fb.createUserWithEmailAndPassword(auth, email, pass);
 export const login = (email, pass) => fb.signInWithEmailAndPassword(auth, email, pass);
 export const logout = () => fb.signOut(auth);
 

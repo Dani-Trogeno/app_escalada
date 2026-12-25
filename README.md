@@ -19,8 +19,8 @@ Cada uno ve lo que toca cada día y marca si ha entrenado. Para verse entre sí 
 2. Authentication → Sign-in method → activa **Correo electrónico/contraseña**.
 3. Firestore Database → Crear base de datos → pestaña **Reglas**: pega `firestore.rules` y publica.
 4. Copia el objeto `firebaseConfig` en `js/config.js`.
-5. En la pestaña Pique cada uno entra con su usuario (Dani o Miquel) y una contraseña. La primera vez se crea la cuenta.
-   Si se olvida, se borra el usuario en Authentication y se vuelve a entrar.
+5. Las dos cuentas ya están creadas. En Authentication → Settings → User actions, desactiva *Enable create (sign-up)*.
+   En la pestaña Pique cada uno entra una vez; la sesión queda guardada.
 
 ## 3. Instalarla en el móvil
 - **Android (Chrome):** abrir el enlace → menú ⋮ → *Instalar aplicación*.
