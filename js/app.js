@@ -1,4 +1,4 @@
-import { iso, stats, merge, activeDays, rm } from './logic.js';
+import { iso, stats, merge, activeDays, rm, dose } from './logic.js';
 import * as timer from './timer.js';
 import * as sync from './sync.js';
 
@@ -101,6 +101,7 @@ function editDay(k) {
 /* ---------- Plan y ejercicios ---------- */
 const exCard = e => `<div class="card"><div class="row between"><h3>${esc(e.nombre)}</h3><span class="tag">${esc(e.cat)}</span></div>
   <p class="muted">${esc(e.para)}</p>${e.aviso ? `<p>⚠️ ${esc(e.aviso)}</p>` : ''}
+  ${doseBlock(e)}
   <details><summary>Cómo se hace</summary><ol>${e.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol></details>
   ${e.crono ? `<button data-timer="${esc(e.id)}">⏱️ Cronometrar</button>` : ''}</div>`;
 
@@ -138,21 +139,45 @@ function paintClock() {
 /* ---------- Pesos ---------- */
 const liftsOf = (marks, id) => Object.entries(marks || {}).filter(([, x]) => x.test === 'peso' && x.ex === id && !x.deleted)
   .sort(([, a], [, b]) => b.date.localeCompare(a.date) || b.ts - a.ts);
-const liftText = (e, x) => `${esc(x.weight)} kg · ${esc(x.sets)}×${esc(x.reps)} · descanso ${esc(x.rest)} s${e.corporal ? '' : ` · RM ≈ ${rm(x.weight, x.reps)} kg`}`;
+const liftText = (e, x) => `${esc(x.weight)} kg · ${esc(x.sets)}×${esc(e.segundos ? `${x.secs} s` : x.reps)} · descanso ${esc(x.rest)} s${e.corporal ? '' : ` · RM ≈ ${rm(x.weight, x.reps)} kg`}`;
+const liftFor = exId => lifts.find(l => (l.ejercicio || l.id) === exId);
+// Lo que toca ahora: lo último que has guardado o, si no hay nada, lo propuesto
+const current = l => dose(l, liftsOf(mine().marks, l.id)[0]?.[1]);
+
+function liftForm(l) {
+  const d = current(l);
+  const field = (name, label, value, min, step = 1) => `<label>${label}<input type="number" inputmode="decimal" name="${name}" min="${min}" max="999" step="${step}" value="${esc(value)}" required></label>`;
+  return `<form class="liftForm grid2" data-lift="${esc(l.id)}">
+    ${field('weight', l.corporal ? 'Peso añadido (kg)' : 'Peso (kg)', d.weight, 0, 0.25)}${l.segundos ? field('secs', 'Tiempo (s)', d.secs, 1) : field('reps', 'Repeticiones', d.reps, 1)}
+    ${field('sets', 'Series', d.sets, 1)}${field('rest', 'Descanso (s)', d.rest, 0)}
+    <button class="primary">Guardar</button></form>`;
+}
+
+// El cronómetro usa tus segundos, series y descanso
+function timerFor(e) {
+  const l = liftFor(e.id);
+  if (!l?.segundos) return e.crono;
+  const d = current(l);
+  return { ...e.crono, work: d.secs, rest: d.rest, reps: d.sets };
+}
+
+function doseBlock(e) {
+  const l = liftFor(e.id);
+  if (!l) return '';
+  const d = current(l);
+  return `<p><b>${esc(d.sets)} series × ${l.segundos ? `${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`}</b> · descanso ${esc(d.rest)} s${d.weight ? ` · ${esc(d.weight)} kg` : ''}</p>
+    <details><summary>Cambiar peso, ${l.segundos ? 'tiempo' : 'repeticiones'} o series</summary>${liftForm(l)}</details>`;
+}
 const shortDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 
 function pesos() {
   const me = mine(), other = friend();
   view.innerHTML = '<h1>Pesos</h1>' + lifts.map(e => {
     const history = liftsOf(me.marks, e.id), last = history[0]?.[1], theirs = liftsOf(other?.marks, e.id)[0]?.[1];
-    const field = (name, label, value, min, step = 1) => `<label>${label}<input type="number" inputmode="decimal" name="${name}" min="${min}" max="999" step="${step}" value="${esc(value)}" required></label>`;
-    return `<div class="card"><h3>${esc(e.nombre)}</h3><p class="muted">Propuesto: ${esc(e.series)}×${esc(e.reps)}, descanso ${esc(e.descanso)} s. ${esc(e.nota)}</p>
+    return `<div class="card"><h3>${esc(e.nombre)}</h3><p class="muted">Propuesto: ${esc(e.series)}×${esc(e.segundos ? `${e.segundos} s` : e.reps)}, descanso ${esc(e.descanso)} s. ${esc(e.nota)}</p>
       <p>${last ? `<b>Última (${shortDate(last.date)}):</b> ${liftText(e, last)}` : 'Aún no has apuntado nada.'}</p>
       ${theirs ? `<p class="muted">${esc(other.profile.name)} (${shortDate(theirs.date)}): ${liftText(e, theirs)}</p>` : ''}
-      <details><summary>Apuntar</summary><form class="liftForm grid2" data-ex="${esc(e.id)}">
-        ${field('weight', 'Peso (kg)', last?.weight ?? '', 0, 0.25)}${field('reps', 'Repeticiones', last?.reps ?? e.reps, 1)}
-        ${field('sets', 'Series', last?.sets ?? e.series, 1)}${field('rest', 'Descanso (s)', last?.rest ?? e.descanso, 0)}
-        <button class="primary">Guardar</button></form></details>
+      <details><summary>Apuntar</summary>${liftForm(e)}</details>
       ${history.length ? `<details><summary>Historial (${history.length})</summary>${history.map(([id, x]) => `<div class="row between"><span class="muted">${shortDate(x.date)}: ${liftText(e, x)}</span><button data-unlift="${esc(id)}" aria-label="Borrar">✕</button></div>`).join('')}</details>` : ''}</div>`;
   }).join('');
 }
@@ -243,7 +268,7 @@ document.addEventListener('click', e => {
   else if (d.me) { data.me = d.me; save(); render(); }
   else if ('close' in d) dlg.close();
   else if ('delete' in d) { data.sessions[$('#dayForm').dataset.day] = { deleted: true, ts: Date.now() }; save(); dlg.close(); render(); }
-  else if (d.timer) { dlg.close(); const ex = exercises.find(x => x.id === d.timer); if (!(timer.label === ex.nombre && timer.view() && !timer.view().done)) timer.setConfig(ex.crono, ex.nombre); tab = 'crono'; render(); scrollTo(0, 0); }
+  else if (d.timer) { dlg.close(); const ex = exercises.find(x => x.id === d.timer); if (!(timer.label === ex.nombre && timer.view() && !timer.view().done)) timer.setConfig(timerFor(ex), ex.nombre); tab = 'crono'; render(); scrollTo(0, 0); }
   else if ('start' in d) { if ($('#timerForm').reportValidity()) { timer.start(); crono(); } }
   else if ('toggle' in d) timer.toggle();
   else if ('stop' in d) { timer.stop(); crono(); }
@@ -260,8 +285,13 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f));
   if (f.classList.contains('liftForm')) {
-    data.marks[Date.now()] = { test: 'peso', ex: f.dataset.ex, weight: +v.weight, reps: +v.reps, sets: +v.sets, rest: +v.rest, date: iso(new Date()), ts: Date.now() };
-    save(); render();
+    const amount = 'secs' in v ? { secs: +v.secs } : { reps: +v.reps };
+    data.marks[Date.now()] = { test: 'peso', ex: f.dataset.lift, weight: +v.weight, ...amount, sets: +v.sets, rest: +v.rest, date: iso(new Date()), ts: Date.now() };
+    save();
+    if (tab === 'pesos' && !dlg.open) return render();
+    // En una tarjeta solo se repinta esa, para no cerrar el día ni mover la pantalla
+    const l = lifts.find(x => x.id === f.dataset.lift);
+    f.closest('.card').outerHTML = exCard(exercises.find(x => x.id === (l.ejercicio || l.id)));
   } else if (f.id === 'dayForm') {
     data.sessions[f.dataset.day] = { done: e.submitter?.value !== 'no', note: v.note, ts: Date.now() };
     save(); dlg.close(); render();

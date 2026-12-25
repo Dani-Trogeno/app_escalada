@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stats, merge, phases, rm } from '../js/logic.js';
+import { stats, merge, phases, rm, dose } from '../js/logic.js';
 
 const s = (...days) => Object.fromEntries(days.map(d => [d, { ts: 1 }]));
 
@@ -35,4 +35,10 @@ test('fases de repeaters', () => {
 test('RM estimada', () => {
   assert.equal(rm(60, 1), 60);
   assert.equal(rm(60, 5), 70);
+});
+
+test('dosis: la propuesta hasta que apuntas la tuya', () => {
+  const def = { series: 4, segundos: 30, descanso: 60 };
+  assert.deepEqual(dose(def), { weight: 0, sets: 4, rest: 60, secs: 30 });
+  assert.equal(dose(def, { secs: 45, sets: 3, rest: 0, weight: 2 }).secs, 45);
 });
