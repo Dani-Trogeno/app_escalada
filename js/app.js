@@ -5,14 +5,13 @@ import * as sync from './sync.js';
 const $ = s => document.querySelector(s);
 const view = $('#view'), dlg = $('#dlg');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const TIPOS = ['Bloque', 'Vías', 'Roca', 'Fuerza', 'Dedos', 'Otro'];
 const PRUEBAS = { cuelgue: 'Cuelgue máx. 20 mm (s)', dominadas: 'Dominadas máx. (reps)', grado: 'Grado máximo de bloque' };
 
 const KEY = 'escalada';
 let data = { profile: { name: '', group: '', ts: 0 }, sessions: {}, marks: {} };
 try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* datos corruptos */ }
 
-let exercises = [], plan = { dias: [] }, log = { personas: [] };
+let exercises = [], plan = { dias: {} }, log = { personas: [] };
 let tab = 'calendario', month = new Date(), user = null, members = [], unwatch = null, syncError = '';
 let shown = null; // uid del amigo cuyo calendario se está viendo
 
@@ -41,7 +40,11 @@ async function connect() {
 
 // Sin Firebase, los datos salen de data/registro.json (lo mantiene Claude)
 const fromLog = p => ({ uid: p.id, profile: { name: p.nombre, taunt: p.mensaje, ts: 0 }, sessions: p.sesiones, marks: p.marcas });
-const mine = () => sync.enabled ? data : members.find(m => m.uid === data.me) || members[0];
+function mine() {
+  if (sync.enabled) return data;
+  const me = members.find(m => m.uid === data.me) || members[0];
+  return { ...me, sessions: { ...me.sessions, ...data.sessions }, marks: { ...me.marks, ...data.marks } };
+}
 const myId = () => sync.enabled ? user?.uid : mine().uid;
 const others = () => members.filter(m => m.uid !== myId());
 
@@ -55,9 +58,8 @@ function calendario() {
   let cells = 'LMXJVSD'.split('').map(d => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(offset);
   for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
     const date = new Date(y, m, d), k = iso(date);
-    const done = src.sessions[k] && !src.sessions[k].deleted;
-    const planned = plan.dias.some(p => p.dow === date.getDay());
-    cells += `<button data-day="${k}" class="${done ? 'done' : ''} ${k === iso(new Date()) ? 'today' : ''}">${d}${planned && !done ? '<i></i>' : ''}</button>`;
+    const state = status(src.sessions[k]);
+    cells += `<button data-day="${k}" class="${state} ${k === iso(new Date()) ? 'today' : ''}">${d}${plan.dias[k] && !state ? '<i></i>' : ''}</button>`;
   }
   view.innerHTML = `
     <h1>${friend ? 'Calendario de ' + esc(friend.profile?.name) : 'Mi calendario'}</h1>
@@ -65,23 +67,23 @@ function calendario() {
     <div class="stats"><div><b>${s.week}</b>semana</div><div><b>${s.month}</b>mes</div><div><b>${s.streak}</b>sem. de racha</div></div>
     <div class="row between"><button data-month="-1">‹</button><h2 style="margin:0">${esc(month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}</h2><button data-month="1">›</button></div>
     <div class="cal" style="margin-top:10px">${cells}</div>
-    <p class="muted">Verde: entrenado · Punto azul: día del plan</p>`;
+    <p class="muted">Verde: entrenado · Rojo: no · Punto azul: toca entrenar. Toca un día para verlo.</p>`;
 }
+
+const status = s => !s || s.deleted ? '' : s.done === false ? 'missed' : 'done';
+const longDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+const dayExercises = p => p.ejercicios.map(id => exercises.find(e => e.id === id)).filter(Boolean);
 
 function editDay(k) {
   const friend = others().find(m => m.uid === shown);
-  const s = (friend || mine()).sessions[k];
-  const has = s && !s.deleted;
-  const title = new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  if (friend || !sync.enabled) {
-    dlg.innerHTML = `<h3>${esc(title)}</h3>${has ? `<p>${esc(s.type)} · ${esc(s.minutes)} min</p><p>${esc(s.note)}</p>` : '<p class="muted">Sin entreno apuntado.</p>'}${friend ? '' : '<p class="muted">Para apuntar o corregir un día, díselo a Claude.</p>'}<button data-close>Cerrar</button>`;
-  } else {
-    dlg.innerHTML = `<form id="dayForm" data-day="${k}"><h3>${esc(title)}</h3>
-      <label>Tipo<select name="type">${TIPOS.map(t => `<option ${has && s.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label>Minutos<input name="minutes" type="number" min="1" max="600" value="${has ? esc(s.minutes) : 90}" required></label>
-      <label>Notas<textarea name="note" rows="3" maxlength="300">${has ? esc(s.note) : ''}</textarea></label>
-      <div class="row"><button class="primary">Guardar entreno</button>${has ? '<button type="button" data-delete>Borrar</button>' : ''}<button type="button" data-close>Cancelar</button></div></form>`;
-  }
+  const s = (friend || mine()).sessions[k], p = plan.dias[k], state = status(s);
+  const planned = p ? `<p><b>${esc(p.titulo)}</b></p>${p.nota ? `<p>${esc(p.nota)}</p>` : ''}${dayExercises(p).map(exCard).join('')}` : '<p class="muted">Sin entreno planificado.</p>';
+  const result = state === 'done' ? '✅ Entrenado' : state === 'missed' ? '❌ No entrenado' : 'Sin marcar';
+  let form = '';
+  if (!friend && k <= iso(new Date()))
+    form = `<form id="dayForm" data-day="${k}"><label>Nota (opcional)<textarea name="note" rows="2" maxlength="300">${state ? esc(s.note) : ''}</textarea></label>
+      <div class="row"><button class="primary" value="si">✅ He entrenado</button><button value="no">❌ No he entrenado</button>${state ? '<button type="button" data-delete>Quitar marca</button>' : ''}</div></form>`;
+  dlg.innerHTML = `<h3>${esc(longDate(k))}</h3><p>${result}</p>${friend && state && s.note ? `<p>${esc(s.note)}</p>` : ''}${planned}${form}<p><button type="button" data-close>Cerrar</button></p>`;
   dlg.showModal();
 }
 
@@ -92,10 +94,13 @@ const exCard = e => `<div class="card"><div class="row between"><h3>${esc(e.nomb
   ${e.crono ? `<button data-timer="${esc(e.id)}">⏱️ Cronometrar</button>` : ''}</div>`;
 
 function planView() {
-  const DOW = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-  view.innerHTML = `<h1>${esc(plan.nombre)}</h1><p class="muted">${esc(plan.nota)}</p>` + plan.dias.map(d =>
-    `<h2>${DOW[d.dow]} · ${esc(d.titulo)}${d.dow === new Date().getDay() ? ' 👈 hoy' : ''}</h2>` +
-    d.ejercicios.map(id => exercises.find(e => e.id === id)).filter(Boolean).map(exCard).join('')).join('');
+  const today = iso(new Date());
+  const next = Object.keys(plan.dias).filter(k => k > today).sort();
+  const p = plan.dias[today];
+  view.innerHTML = `<h1>${esc(plan.nombre)}</h1><p class="muted">${esc(plan.nota)}</p>
+    <h2>Hoy</h2>${p ? `<p><b>${esc(p.titulo)}</b></p>${dayExercises(p).map(exCard).join('')}` : '<p>Descanso.</p>'}
+    <button class="primary" data-day="${today}" data-own>Marcar hoy</button>
+    <h2>Próximos días</h2>` + (next.map(k => `<div class="card"><button data-day="${k}" data-own>${esc(longDate(k))}</button> ${esc(plan.dias[k].titulo)}</div>`).join('') || '<p class="muted">Toca planificar el mes que viene.</p>');
 }
 
 const ejercicios = () => { view.innerHTML = '<h1>Ejercicios</h1>' + exercises.map(exCard).join(''); };
@@ -146,7 +151,7 @@ function account() {
   const p = data.profile;
   const err = syncError ? `<p>⚠️ No se pudo sincronizar (${esc(syncError)})</p>` : '';
   if (!sync.enabled) return `<div class="card"><h3>¿Quién eres en este móvil?</h3><div class="row">${members.map(m => `<button data-me="${esc(m.uid)}" class="${m.uid === myId() ? 'primary' : ''}">${esc(m.profile.name)}</button>`).join('')}</div>
-    <p class="muted">Los entrenos y marcas los apunta Claude: dile qué habéis hecho.</p></div>`;
+    <p class="muted">Marca tus días en el calendario. Para que os veáis el uno al otro falta activar la sincronización.</p></div>`;
   if (!user) return `<form id="authForm" class="card"><h3>Entra para picaros</h3>${err}
     <label>Email<input name="email" type="email" required autocomplete="email"></label>
     <label>Contraseña (mín. 6)<input name="pass" type="password" minlength="6" required autocomplete="current-password"></label>
@@ -178,13 +183,13 @@ document.addEventListener('click', e => {
   if (!b) return;
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); scrollTo(0, 0); }
-  else if (d.day) editDay(d.day);
+  else if (d.day) { if ('own' in d) shown = null; editDay(d.day); }
   else if (d.month) { month = new Date(month.getFullYear(), month.getMonth() + +d.month, 1); render(); }
   else if (d.me) { data.me = d.me; shown = null; save(); render(); }
   else if ('who' in d) { shown = d.who || null; render(); }
   else if ('close' in d) dlg.close();
   else if ('delete' in d) { data.sessions[$('#dayForm').dataset.day] = { deleted: true, ts: Date.now() }; save(); dlg.close(); render(); }
-  else if (d.timer) { const ex = exercises.find(x => x.id === d.timer); timer.setConfig(ex.crono, ex.nombre); tab = 'crono'; render(); scrollTo(0, 0); }
+  else if (d.timer) { dlg.close(); const ex = exercises.find(x => x.id === d.timer); timer.setConfig(ex.crono, ex.nombre); tab = 'crono'; render(); scrollTo(0, 0); }
   else if ('start' in d) { if ($('#timerForm').reportValidity()) { timer.start(); crono(); } }
   else if ('toggle' in d) timer.toggle();
   else if ('stop' in d) { timer.stop(); crono(); }
@@ -201,7 +206,7 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f));
   if (f.id === 'dayForm') {
-    data.sessions[f.dataset.day] = { type: v.type, minutes: +v.minutes, note: v.note, ts: Date.now() };
+    data.sessions[f.dataset.day] = { done: e.submitter?.value !== 'no', note: v.note, ts: Date.now() };
     save(); dlg.close(); render();
   } else if (f.id === 'markForm') {
     const value = v.test === 'grado' ? v.value.trim() : parseFloat(v.value.replace(',', '.'));

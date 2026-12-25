@@ -1,7 +1,7 @@
 // Funciones puras (sin DOM), probadas en tests/logic.test.js
 export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-export const activeDays = sessions => Object.keys(sessions || {}).filter(k => !sessions[k].deleted).sort();
+export const activeDays = sessions => Object.keys(sessions || {}).filter(k => !sessions[k].deleted && sessions[k].done !== false).sort();
 
 const monday = d => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return m; };
 

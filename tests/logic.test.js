@@ -9,6 +9,10 @@ test('semana, mes y racha', () => {
   assert.deepEqual(r, { week: 2, month: 3, total: 4, streak: 2 });
 });
 
+test('un día marcado como no entrenado no cuenta', () => {
+  assert.equal(stats({ '2026-12-23': { done: false, ts: 1 } }, new Date(2026, 11, 25)).total, 0);
+});
+
 test('la racha no se rompe si la semana actual aún está vacía', () => {
   assert.equal(stats(s('2026-12-16'), new Date(2026, 11, 21)).streak, 1);
 });
