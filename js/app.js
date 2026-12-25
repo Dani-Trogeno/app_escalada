@@ -220,7 +220,7 @@ document.addEventListener('click', e => {
   else if (d.me) { data.me = d.me; save(); render(); }
   else if ('close' in d) dlg.close();
   else if ('delete' in d) { data.sessions[$('#dayForm').dataset.day] = { deleted: true, ts: Date.now() }; save(); dlg.close(); render(); }
-  else if (d.timer) { dlg.close(); const ex = exercises.find(x => x.id === d.timer); timer.setConfig(ex.crono, ex.nombre); tab = 'crono'; render(); scrollTo(0, 0); }
+  else if (d.timer) { dlg.close(); const ex = exercises.find(x => x.id === d.timer); if (!(timer.label === ex.nombre && timer.view() && !timer.view().done)) timer.setConfig(ex.crono, ex.nombre); tab = 'crono'; render(); scrollTo(0, 0); }
   else if ('start' in d) { if ($('#timerForm').reportValidity()) { timer.start(); crono(); } }
   else if ('toggle' in d) timer.toggle();
   else if ('stop' in d) { timer.stop(); crono(); }
