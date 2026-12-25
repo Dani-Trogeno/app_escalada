@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stats, merge, phases } from '../js/logic.js';
+import { stats, merge, phases, rm } from '../js/logic.js';
 
 const s = (...days) => Object.fromEntries(days.map(d => [d, { ts: 1 }]));
 
@@ -30,4 +30,9 @@ test('fases de repeaters', () => {
   const p = phases({ prep: 10, work: 7, rest: 3, reps: 6, sets: 3, setRest: 180 });
   assert.equal(p.filter(x => x.type === 'work').length, 18);
   assert.equal(p.reduce((n, x) => n + x.secs, 0), 10 + 18 * 7 + 15 * 3 + 2 * 180);
+});
+
+test('RM estimada', () => {
+  assert.equal(rm(60, 1), 60);
+  assert.equal(rm(60, 5), 70);
 });
