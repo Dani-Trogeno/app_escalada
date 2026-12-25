@@ -1,6 +1,6 @@
 {
  "nombre": "Enero 2027 · En casa",
- "nota": "Lunes y miércoles. Los ejercicios van por parejas: alterna las series de los dos.",
+ "nota": "Lunes y miércoles. 3 biseries de cada pareja, con descanso después de la segunda.",
  "dias": {
   "2027-01-11": {"parejas": true, "titulo": "En casa · Lunes", "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
   "2027-01-13": {"parejas": true, "titulo": "En casa · Miércoles", "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},

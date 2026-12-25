@@ -2,7 +2,7 @@
 
 Dani y Miquel planifican con Claude el mes; Claude lo escribe en `data/plan.json`
 (`dias["AAAA-MM-DD"] = {"titulo", "ejercicios": [ids de data/exercises.json], "nota", "parejas"}`; con `parejas: true` la rutina alterna
-las series de cada dos ejercicios seguidos).
+las series de cada dos ejercicios seguidos y solo descansa tras la segunda biserie).
 Ellos marcan en el móvil si han entrenado. Antes de planificar, pregunta cómo fue el mes anterior.
 
 La lista de la pestaña Pesos está en `data/pesos.json` (`series`, `reps`, `descanso` en segundos; `corporal: true`

@@ -43,7 +43,7 @@ test('dosis: la propuesta hasta que apuntas la tuya', () => {
   assert.equal(dose(def, { secs: 45, sets: 3, rest: 0, weight: 2 }).secs, 45);
 });
 
-test('rutina por parejas: alterna series y descansa tras cada vuelta', () => {
-  const r = routine([{ id: 'a', sets: 2, rest: 180 }, { id: 'b', sets: 1, rest: 60 }, { id: 'c', sets: 1, rest: 90 }], true);
-  assert.deepEqual(r.map(x => [x.id, x.set, x.rest]), [['a', 1, 0], ['b', 1, 180], ['a', 2, 180], ['c', 1, 0]]);
+test('rutina por biseries: 3 vueltas y descanso solo tras la segunda', () => {
+  const r = routine([{ id: 'a', sets: 3, rest: 180 }, { id: 'b', sets: 3, rest: 60 }], true);
+  assert.deepEqual(r.map(x => [x.id, x.set, x.rest]), [['a', 1, 0], ['b', 1, 0], ['a', 2, 0], ['b', 2, 180], ['a', 3, 0], ['b', 3, 0]]);
 });

@@ -33,7 +33,7 @@ export const dose = (def, last) => ({
   ...(def.segundos ? { secs: last?.secs ?? def.segundos } : { reps: last?.reps ?? def.reps }),
 });
 
-// Orden de la sesión, serie a serie. Por parejas se alternan los dos y se descansa tras cada vuelta
+// Orden de la sesión, serie a serie. Por parejas (biseries) se alternan los dos y solo se descansa tras la segunda
 export function routine(items, pairs) {
   const out = [], size = pairs ? 2 : 1;
   for (let i = 0; i < items.length; i += size) {
@@ -41,7 +41,7 @@ export function routine(items, pairs) {
     for (let set = 1; set <= Math.max(...group.map(x => x.sets)); set++) {
       const turn = group.filter(x => x.sets >= set);
       const rest = Math.max(...turn.map(x => x.rest));
-      turn.forEach((x, j) => out.push({ id: x.id, set, sets: x.sets, rest: j === turn.length - 1 ? rest : 0 }));
+      turn.forEach((x, j) => out.push({ id: x.id, set, sets: x.sets, rest: j === turn.length - 1 && (!pairs || set === 2) ? rest : 0 }));
     }
   }
   if (out.length) out.at(-1).rest = 0;
