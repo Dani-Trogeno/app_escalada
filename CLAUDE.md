@@ -7,4 +7,4 @@ El usuario dice qué han entrenado y se apunta en `data/registro.json` (una entr
 - `mensaje`: texto corto para picar al otro.
 
 El repositorio es público: solo nombres o motes, sin datos de salud ni lugares concretos.
-Tras editar: `npm test`, commit y push a la rama desde la que publica GitHub Pages.
+Tras editar: `npm test`, commit y push a `main`, que es desde donde publica GitHub Pages.
