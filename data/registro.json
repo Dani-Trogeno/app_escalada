@@ -1,0 +1,6 @@
+{
+ "personas": [
+  {"id":"dani","nombre":"Dani","mensaje":"","sesiones":{},"marcas":{}},
+  {"id":"amigo","nombre":"Amigo","mensaje":"","sesiones":{},"marcas":{}}
+ ]
+}

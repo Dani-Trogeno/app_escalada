@@ -10,11 +10,16 @@ Quedará en `https://dani-trogeno.github.io/app_escalada/`.
 
 Para mantener el repositorio privado: Netlify o Cloudflare Pages (gratis), sin comando de build.
 
-## 2. Sincronizar con tu amigo (Firebase, plan gratuito)
+## Apuntar entrenos
+Sin crear cuentas: dile a Claude qué habéis hecho y lo apunta en `data/registro.json`.
+En la pestaña Pique cada uno elige quién es en su móvil.
+
+## 2. Opcional: apuntar desde la app (Firebase, plan gratuito)
 1. En https://console.firebase.google.com crea un proyecto y añade una app **Web**.
 2. Authentication → Sign-in method → activa **Correo electrónico/contraseña**.
 3. Firestore Database → Crear base de datos → pestaña **Reglas**: pega `firestore.rules` y publica.
 4. Copia el objeto `firebaseConfig` en `js/config.js`.
+Con Firebase activado, la app deja de leer `data/registro.json`.
 5. Cada uno crea su cuenta en la pestaña Pique y escribe **el mismo código de grupo**.
 
 ## 3. Instalarla en el móvil

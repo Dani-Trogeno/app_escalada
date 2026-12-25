@@ -12,7 +12,7 @@ const KEY = 'escalada';
 let data = { profile: { name: '', group: '', ts: 0 }, sessions: {}, marks: {} };
 try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* datos corruptos */ }
 
-let exercises = [], plan = { dias: [] };
+let exercises = [], plan = { dias: [] }, log = { personas: [] };
 let tab = 'calendario', month = new Date(), user = null, members = [], unwatch = null, syncError = '';
 let shown = null; // uid del amigo cuyo calendario se está viendo
 
@@ -39,10 +39,16 @@ async function connect() {
   render();
 }
 
+// Sin Firebase, los datos salen de data/registro.json (lo mantiene Claude)
+const fromLog = p => ({ uid: p.id, profile: { name: p.nombre, taunt: p.mensaje, ts: 0 }, sessions: p.sesiones, marks: p.marcas });
+const mine = () => sync.enabled ? data : members.find(m => m.uid === data.me) || members[0];
+const myId = () => sync.enabled ? user?.uid : mine().uid;
+const others = () => members.filter(m => m.uid !== myId());
+
 /* ---------- Calendario ---------- */
 function calendario() {
-  const friend = members.find(m => m.uid === shown);
-  const src = friend || data;
+  const friend = others().find(m => m.uid === shown);
+  const src = friend || mine();
   const s = stats(src.sessions);
   const y = month.getFullYear(), m = month.getMonth();
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
@@ -53,10 +59,9 @@ function calendario() {
     const planned = plan.dias.some(p => p.dow === date.getDay());
     cells += `<button data-day="${k}" class="${done ? 'done' : ''} ${k === iso(new Date()) ? 'today' : ''}">${d}${planned && !done ? '<i></i>' : ''}</button>`;
   }
-  const others = members.filter(x => x.uid !== user?.uid);
   view.innerHTML = `
     <h1>${friend ? 'Calendario de ' + esc(friend.profile?.name) : 'Mi calendario'}</h1>
-    ${others.length ? `<div class="row"><button data-who="" class="${friend ? '' : 'primary'}">Yo</button>${others.map(o => `<button data-who="${esc(o.uid)}" class="${o.uid === shown ? 'primary' : ''}">${esc(o.profile?.name)}</button>`).join('')}</div>` : ''}
+    ${others().length ? `<div class="row"><button data-who="" class="${friend ? '' : 'primary'}">Yo</button>${others().map(o => `<button data-who="${esc(o.uid)}" class="${o.uid === shown ? 'primary' : ''}">${esc(o.profile?.name)}</button>`).join('')}</div>` : ''}
     <div class="stats"><div><b>${s.week}</b>semana</div><div><b>${s.month}</b>mes</div><div><b>${s.streak}</b>sem. de racha</div></div>
     <div class="row between"><button data-month="-1">‹</button><h2 style="margin:0">${esc(month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}</h2><button data-month="1">›</button></div>
     <div class="cal" style="margin-top:10px">${cells}</div>
@@ -64,12 +69,12 @@ function calendario() {
 }
 
 function editDay(k) {
-  const friend = members.find(m => m.uid === shown);
-  const s = (friend || data).sessions[k];
+  const friend = others().find(m => m.uid === shown);
+  const s = (friend || mine()).sessions[k];
   const has = s && !s.deleted;
   const title = new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-  if (friend) {
-    dlg.innerHTML = `<h3>${esc(title)}</h3>${has ? `<p>${esc(s.type)} · ${esc(s.minutes)} min</p><p>${esc(s.note)}</p>` : '<p class="muted">No entrenó.</p>'}<button data-close>Cerrar</button>`;
+  if (friend || !sync.enabled) {
+    dlg.innerHTML = `<h3>${esc(title)}</h3>${has ? `<p>${esc(s.type)} · ${esc(s.minutes)} min</p><p>${esc(s.note)}</p>` : '<p class="muted">Sin entreno apuntado.</p>'}${friend ? '' : '<p class="muted">Para apuntar o corregir un día, díselo a Claude.</p>'}<button data-close>Cerrar</button>`;
   } else {
     dlg.innerHTML = `<form id="dayForm" data-day="${k}"><h3>${esc(title)}</h3>
       <label>Tipo<select name="type">${TIPOS.map(t => `<option ${has && s.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -123,8 +128,7 @@ function best(marks, test) {
 }
 
 function pique() {
-  const me = { uid: user?.uid, ...data };
-  const all = [me, ...members.filter(m => m.uid !== user?.uid)];
+  const all = [{ ...mine(), uid: myId() }, ...others()];
   const rows = all.map(m => ({ m, s: stats(m.sessions) })).sort((a, b) => b.s.month - a.s.month || b.s.week - a.s.week);
   const name = m => esc(m.profile?.name || 'Yo');
   const taunts = all.filter(m => m.profile?.taunt).sort((a, b) => b.profile.ts - a.profile.ts);
@@ -133,7 +137,7 @@ function pique() {
       ${rows.map((r, i) => `<tr><td>${all.length > 1 && i === 0 && r.s.month ? '👑 ' : ''}${name(r.m)}</td><td>${r.s.week}</td><td>${r.s.month}</td><td>${r.s.total}</td><td>${r.s.streak}</td></tr>`).join('')}</table></div>
     <div class="card"><h3>Récords</h3><table><tr><th></th>${all.map(m => `<th>${name(m)}</th>`).join('')}</tr>
       ${Object.entries(PRUEBAS).map(([k, t]) => `<tr><td>${t}</td>${all.map(m => `<td>${esc(best(m.marks, k))}</td>`).join('')}</tr>`).join('')}</table>
-      <form id="markForm" class="row" style="margin-top:10px"><select name="test">${Object.entries(PRUEBAS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><input name="value" placeholder="Tu marca (ej. 25 o 6b+)" maxlength="10" required><button>Apuntar marca</button></form></div>
+      ${sync.enabled ? `<form id="markForm" class="row" style="margin-top:10px"><select name="test">${Object.entries(PRUEBAS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><input name="value" placeholder="Tu marca (ej. 25 o 6b+)" maxlength="10" required><button>Apuntar marca</button></form>` : ''}</div>
     ${taunts.map(m => `<div class="card">💬 <b>${name(m)}:</b> ${esc(m.profile.taunt)}</div>`).join('')}
     ${account()}`;
 }
@@ -141,7 +145,8 @@ function pique() {
 function account() {
   const p = data.profile;
   const err = syncError ? `<p>⚠️ No se pudo sincronizar (${esc(syncError)})</p>` : '';
-  if (!sync.enabled) return `<div class="card"><h3>Jugar con tu amigo</h3><p class="muted">La sincronización aún no está configurada. De momento todo se guarda solo en este móvil (pasos en el README).</p></div>`;
+  if (!sync.enabled) return `<div class="card"><h3>¿Quién eres en este móvil?</h3><div class="row">${members.map(m => `<button data-me="${esc(m.uid)}" class="${m.uid === myId() ? 'primary' : ''}">${esc(m.profile.name)}</button>`).join('')}</div>
+    <p class="muted">Los entrenos y marcas los apunta Claude: dile qué habéis hecho.</p></div>`;
   if (!user) return `<form id="authForm" class="card"><h3>Entra para picaros</h3>${err}
     <label>Email<input name="email" type="email" required autocomplete="email"></label>
     <label>Contraseña (mín. 6)<input name="pass" type="password" minlength="6" required autocomplete="current-password"></label>
@@ -175,6 +180,7 @@ document.addEventListener('click', e => {
   if (d.tab) { tab = d.tab; render(); scrollTo(0, 0); }
   else if (d.day) editDay(d.day);
   else if (d.month) { month = new Date(month.getFullYear(), month.getMonth() + +d.month, 1); render(); }
+  else if (d.me) { data.me = d.me; shown = null; save(); render(); }
   else if ('who' in d) { shown = d.who || null; render(); }
   else if ('close' in d) dlg.close();
   else if ('delete' in d) { data.sessions[$('#dayForm').dataset.day] = { deleted: true, ts: Date.now() }; save(); dlg.close(); render(); }
@@ -214,7 +220,8 @@ document.addEventListener('submit', async e => {
 timer.onChange(onTimer);
 
 const load = async url => (await fetch(url)).json();
-[exercises, plan] = await Promise.all([load('data/exercises.json'), load('data/plan.json')]);
+[exercises, plan, log] = await Promise.all(['exercises', 'plan', 'registro'].map(n => load(`data/${n}.json`)));
+if (!sync.enabled) members = log.personas.map(fromLog);
 render();
 if (sync.enabled) sync.init(u => { user = u; if (!u) { shown = null; } connect(); }).catch(fail);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
