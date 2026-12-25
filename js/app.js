@@ -17,7 +17,6 @@ try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /*
 
 let exercises = [], plan = { dias: {} }, log = { personas: [] };
 let tab = 'calendario', month = new Date(), user = null, members = [], unwatch = null, syncError = '';
-let shown = null; // uid del amigo cuyo calendario se está viendo
 let checking = sync.enabled; // true hasta saber si hay una sesión guardada
 let offline = false; // sin conexión en un móvil que ya había entrado
 
@@ -36,14 +35,15 @@ async function connect() {
   if (!user) return render();
   const id = user.email.split('@')[0], g = GROUP;
   // Si en este móvil había datos de otra persona, no se mezclan
-  if (data.owner && data.owner !== id) data = { profile: { ts: 0 }, sessions: {}, marks: {} };
+  if (USERS[data.owner] && data.owner !== id) data = { profile: { ts: 0 }, sessions: {}, marks: {} };
   data.owner = id;
+  data.profile = { ...data.profile, name: USERS[id] };
   try {
     const remote = await sync.pull(g, user.uid);
     if (remote) data = merge(data, remote);
-    data.profile = { ...data.profile, name: USERS[id] || id };
+    data.profile = { ...data.profile, name: USERS[id] };
     save();
-    unwatch = sync.watch(g, m => { members = m; if (tab === 'pique' || tab === 'calendario') render(); }, fail);
+    unwatch = sync.watch(g, m => { members = m.filter(x => USERS[x.owner] && x.owner !== id).map(x => ({ ...x, profile: { ...x.profile, name: USERS[x.owner] } })); if (tab === 'pique' || tab === 'calendario') render(); }, fail);
   } catch (e) { fail(e); }
   render();
 }
@@ -57,27 +57,27 @@ function mine() {
 }
 const myId = () => sync.enabled ? user?.uid : mine().uid;
 const others = () => members.filter(m => m.uid !== myId());
+const friend = () => others()[0];
 
 /* ---------- Calendario ---------- */
 function calendario() {
-  const friend = others().find(m => m.uid === shown);
-  const src = friend || mine();
-  const s = stats(src.sessions);
+  const me = mine(), other = friend();
   const y = month.getFullYear(), m = month.getMonth();
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const initial = other ? esc(other.profile.name[0]) : '';
   let cells = 'LMXJVSD'.split('').map(d => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(offset);
   for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
-    const date = new Date(y, m, d), k = iso(date);
-    const state = status(src.sessions[k]);
-    cells += `<button data-day="${k}" class="${state} ${k === iso(new Date()) ? 'today' : ''}">${d}${plan.dias[k] && !state ? '<i></i>' : ''}</button>`;
+    const k = iso(new Date(y, m, d));
+    const state = status(me.sessions[k]), theirs = status(other?.sessions?.[k]);
+    cells += `<button data-day="${k}" class="${state} ${k === iso(new Date()) ? 'today' : ''}">${d}${plan.dias[k] && !state ? '<i></i>' : ''}${theirs ? `<em class="${theirs}">${initial}</em>` : ''}</button>`;
   }
+  const row = (name, s) => `<h2>${name}</h2><div class="stats"><div><b>${s.week}</b>semana</div><div><b>${s.month}</b>mes</div><div><b>${s.streak}</b>sem. de racha</div></div>`;
   view.innerHTML = `
-    <h1>${friend ? 'Calendario de ' + esc(friend.profile?.name) : 'Mi calendario'}</h1>
-    ${others().length ? `<div class="row"><button data-who="" class="${friend ? '' : 'primary'}">Yo</button>${others().map(o => `<button data-who="${esc(o.uid)}" class="${o.uid === shown ? 'primary' : ''}">${esc(o.profile?.name)}</button>`).join('')}</div>` : ''}
-    <div class="stats"><div><b>${s.week}</b>semana</div><div><b>${s.month}</b>mes</div><div><b>${s.streak}</b>sem. de racha</div></div>
+    <h1>Calendario</h1>
     <div class="row between"><button data-month="-1">‹</button><h2 style="margin:0">${esc(month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}</h2><button data-month="1">›</button></div>
     <div class="cal" style="margin-top:10px">${cells}</div>
-    <p class="muted">Verde: entrenado · Rojo: no · Punto azul: toca entrenar. Toca un día para verlo.</p>`;
+    <p class="muted">Color del día: tú. ${other ? `Círculo con ${initial}: ${esc(other.profile.name)}. ` : ''}Verde: entrenado · Rojo: no · Punto azul: toca entrenar.</p>
+    ${row(esc(me.profile?.name || 'Yo') + ' (tú)', stats(me.sessions))}${other ? row(esc(other.profile.name), stats(other.sessions)) : ''}`;
 }
 
 const status = s => !s || s.deleted ? '' : s.done === false ? 'missed' : 'done';
@@ -85,15 +85,16 @@ const longDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekd
 const dayExercises = p => p.ejercicios.map(id => exercises.find(e => e.id === id)).filter(Boolean);
 
 function editDay(k) {
-  const friend = others().find(m => m.uid === shown);
-  const s = (friend || mine()).sessions[k], p = plan.dias[k], state = status(s);
+  const other = friend();
+  const s = mine().sessions[k], theirs = other?.sessions?.[k], p = plan.dias[k], state = status(s);
   const planned = p ? `<p><b>${esc(p.titulo)}</b></p>${p.nota ? `<p>${esc(p.nota)}</p>` : ''}${dayExercises(p).map(exCard).join('')}` : '<p class="muted">Sin entreno planificado.</p>';
-  const result = state === 'done' ? '✅ Entrenado' : state === 'missed' ? '❌ No entrenado' : 'Sin marcar';
+  const result = x => status(x) === 'done' ? '✅ Entrenado' : status(x) === 'missed' ? '❌ No entrenado' : 'Sin marcar';
+  const line = (name, x) => `<p><b>${name}:</b> ${result(x)}${status(x) && x.note ? ` · ${esc(x.note)}` : ''}</p>`;
   let form = '';
-  if (!friend && k <= iso(new Date()))
+  if (k <= iso(new Date()))
     form = `<form id="dayForm" data-day="${k}"><label>Nota (opcional)<textarea name="note" rows="2" maxlength="300">${state ? esc(s.note) : ''}</textarea></label>
       <div class="row"><button class="primary" value="si">✅ He entrenado</button><button value="no">❌ No he entrenado</button>${state ? '<button type="button" data-delete>Quitar marca</button>' : ''}</div></form>`;
-  dlg.innerHTML = `<h3>${esc(longDate(k))}</h3><p>${result}</p>${friend && state && s.note ? `<p>${esc(s.note)}</p>` : ''}${planned}${form}<p><button type="button" data-close>Cerrar</button></p>`;
+  dlg.innerHTML = `<h3>${esc(longDate(k))}</h3>${line('Tú', s)}${other ? line(esc(other.profile.name), theirs) : ''}${planned}${form}<p><button type="button" data-close>Cerrar</button></p>`;
   dlg.showModal();
 }
 
@@ -109,8 +110,8 @@ function planView() {
   const p = plan.dias[today];
   view.innerHTML = `<h1>${esc(plan.nombre)}</h1><p class="muted">${esc(plan.nota)}</p>
     <h2>Hoy</h2>${p ? `<p><b>${esc(p.titulo)}</b></p>${dayExercises(p).map(exCard).join('')}` : '<p>Descanso.</p>'}
-    <button class="primary" data-day="${today}" data-own>Marcar hoy</button>
-    <h2>Próximos días</h2>` + (next.map(k => `<div class="card"><button data-day="${k}" data-own>${esc(longDate(k))}</button> ${esc(plan.dias[k].titulo)}</div>`).join('') || '<p class="muted">Toca planificar el mes que viene.</p>');
+    <button class="primary" data-day="${today}">Marcar hoy</button>
+    <h2>Próximos días</h2>` + (next.map(k => `<div class="card"><button data-day="${k}">${esc(longDate(k))}</button> ${esc(plan.dias[k].titulo)}</div>`).join('') || '<p class="muted">Toca planificar el mes que viene.</p>');
 }
 
 const ejercicios = () => { view.innerHTML = '<h1>Ejercicios</h1>' + exercises.map(exCard).join(''); };
@@ -214,10 +215,9 @@ document.addEventListener('click', e => {
   if (!b) return;
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); scrollTo(0, 0); }
-  else if (d.day) { if ('own' in d) shown = null; editDay(d.day); }
+  else if (d.day) editDay(d.day);
   else if (d.month) { month = new Date(month.getFullYear(), month.getMonth() + +d.month, 1); render(); }
-  else if (d.me) { data.me = d.me; shown = null; save(); render(); }
-  else if ('who' in d) { shown = d.who || null; render(); }
+  else if (d.me) { data.me = d.me; save(); render(); }
   else if ('close' in d) dlg.close();
   else if ('delete' in d) { data.sessions[$('#dayForm').dataset.day] = { deleted: true, ts: Date.now() }; save(); dlg.close(); render(); }
   else if (d.timer) { dlg.close(); const ex = exercises.find(x => x.id === d.timer); timer.setConfig(ex.crono, ex.nombre); tab = 'crono'; render(); scrollTo(0, 0); }
@@ -260,10 +260,11 @@ const load = async url => (await fetch(url)).json();
 if (!sync.enabled) members = log.personas.map(fromLog);
 render();
 if (sync.enabled) sync.init(u => {
+  if (u && !USERS[u.email.split('@')[0]]) return sync.logout();
   user = u;
   checking = false;
   offline = false;
-  if (!u) { shown = null; tab = 'calendario'; timer.stop(); }
+  if (!u) { tab = 'calendario'; timer.stop(); }
   connect();
 }).catch(e => { checking = false; offline = !!data.owner; fail(e); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
