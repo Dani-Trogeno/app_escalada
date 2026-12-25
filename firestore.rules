@@ -1,10 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Quien conoce el código de grupo ve a sus miembros; cada uno solo escribe lo suyo.
+    // Solo Dani y Miquel pueden leer; cada uno solo escribe lo suyo.
+    function esDeLaCordada() {
+      return request.auth != null && request.auth.token.email in
+        ['dani@escalada-dani-y-miquel.firebaseapp.com', 'miquel@escalada-dani-y-miquel.firebaseapp.com'];
+    }
     match /groups/{group}/members/{uid} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == uid;
+      allow read: if esDeLaCordada();
+      allow write: if esDeLaCordada() && request.auth.uid == uid;
     }
   }
 }

@@ -8,6 +8,10 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const PRUEBAS = { cuelgue: 'Cuelgue máx. 20 mm (s)', dominadas: 'Dominadas máx. (reps)', grado: 'Grado máximo de bloque' };
 
 const KEY = 'escalada';
+// Solo hay dos usuarios. Por dentro Firebase pide un email, así que se forma a partir del usuario.
+const USERS = { dani: 'Dani', miquel: 'Miquel' };
+const GROUP = 'dani-miquel';
+const DOMAIN = '@escalada-dani-y-miquel.firebaseapp.com';
 let data = { profile: { name: '', group: '', ts: 0 }, sessions: {}, marks: {} };
 try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* datos corruptos */ }
 
@@ -19,7 +23,7 @@ const save = () => { localStorage.setItem(KEY, JSON.stringify(data)); upload(); 
 
 function fail(e) { syncError = e.code || e.message; render(); }
 function upload() {
-  if (user && data.profile.group) sync.push(data.profile.group, user.uid, data).catch(fail);
+  if (user) sync.push(GROUP, user.uid, data).catch(fail);
 }
 
 async function connect() {
@@ -27,11 +31,15 @@ async function connect() {
   unwatch = null;
   members = [];
   syncError = '';
-  const g = data.profile.group;
-  if (!user || !g) return render();
+  if (!user) return render();
+  const id = user.email.split('@')[0], g = GROUP;
+  // Si en este móvil había datos de otra persona, no se mezclan
+  if (data.owner && data.owner !== id) data = { profile: { ts: 0 }, sessions: {}, marks: {} };
+  data.owner = id;
   try {
     const remote = await sync.pull(g, user.uid);
     if (remote) data = merge(data, remote);
+    data.profile = { ...data.profile, name: USERS[id] || id };
     save();
     unwatch = sync.watch(g, m => { members = m; if (tab === 'pique' || tab === 'calendario') render(); }, fail);
   } catch (e) { fail(e); }
@@ -148,8 +156,8 @@ function pique() {
 }
 
 const ERRORS = {
-  'auth/invalid-credential': 'email o contraseña incorrectos',
-  'auth/email-already-in-use': 'ese email ya tiene cuenta, pulsa Entrar',
+  usuario: 'el usuario es Dani o Miquel',
+  'auth/invalid-credential': 'contraseña incorrecta',
   'auth/configuration-not-found': 'falta activar Authentication en Firebase',
   'auth/operation-not-allowed': 'falta activar Correo/contraseña en Firebase',
   'permission-denied': 'revisa la base de datos y las reglas en Firebase',
@@ -157,18 +165,28 @@ const ERRORS = {
 
 function account() {
   const p = data.profile;
-  const err = syncError ? `<p>⚠️ No se pudo sincronizar (${esc(ERRORS[syncError] || syncError)})</p>` : '';
+  const err = syncError ? `<p>⚠️ No se pudo (${esc(ERRORS[syncError] || syncError)})</p>` : '';
   if (!sync.enabled) return `<div class="card"><h3>¿Quién eres en este móvil?</h3><div class="row">${members.map(m => `<button data-me="${esc(m.uid)}" class="${m.uid === myId() ? 'primary' : ''}">${esc(m.profile.name)}</button>`).join('')}</div>
     <p class="muted">Marca tus días en el calendario. Para que os veáis el uno al otro falta activar la sincronización.</p></div>`;
-  if (!user) return `<form id="authForm" class="card"><h3>Entra para picaros</h3>${err}
-    <label>Email<input name="email" type="email" required autocomplete="email"></label>
+  if (!user) return `<form id="authForm" class="card"><h3>Entrar</h3>${err}
+    <label>Usuario<input name="user" required autocomplete="username" autocapitalize="none" placeholder="Dani o Miquel"></label>
     <label>Contraseña (mín. 6)<input name="pass" type="password" minlength="6" required autocomplete="current-password"></label>
-    <div class="row"><button class="primary" value="login">Entrar</button><button value="register">Crear cuenta</button></div></form>`;
-  return `<form id="profileForm" class="card"><h3>Mi perfil</h3>${err}
-    <label>Nombre<input name="name" maxlength="20" value="${esc(p.name)}" required></label>
-    <label>Código de grupo (el mismo los dos, difícil de adivinar)<input name="group" pattern="[A-Za-z0-9_\\-]{8,40}" value="${esc(p.group)}" required></label>
+    <button class="primary">Entrar</button><p class="muted">La primera vez, la contraseña que pongas queda como la tuya.</p></form>`;
+  return `<form id="profileForm" class="card"><h3>${esc(p.name)}</h3>${err}
     <label>Mensaje para picar<input name="taunt" maxlength="120" value="${esc(p.taunt)}" placeholder="¿Hoy tampoco vas al roco?"></label>
     <div class="row"><button class="primary">Guardar</button><button type="button" data-logout>Cerrar sesión</button></div></form>`;
+}
+
+// Un solo botón: entra, y si la cuenta aún no existe la crea
+async function enter(name, pass) {
+  const id = name.trim().toLowerCase();
+  if (!USERS[id]) return fail({ code: 'usuario' });
+  try { await sync.login(id + DOMAIN, pass); }
+  catch (e) {
+    if (e.code !== 'auth/invalid-credential') return fail(e);
+    try { await sync.register(id + DOMAIN, pass); }
+    catch (e2) { fail(e2.code === 'auth/email-already-in-use' ? e : e2); }
+  }
 }
 
 /* ---------- Eventos ---------- */
@@ -222,11 +240,11 @@ document.addEventListener('submit', async e => {
     data.marks[Date.now()] = { test: v.test, value, date: iso(new Date()), ts: Date.now() };
     save(); render();
   } else if (f.id === 'authForm') {
-    try { await sync[e.submitter?.value === 'register' ? 'register' : 'login'](v.email, v.pass); }
-    catch (err) { fail(err); }
+    syncError = '';
+    await enter(v.user, v.pass);
   } else if (f.id === 'profileForm') {
-    data.profile = { name: v.name.trim(), group: v.group.trim(), taunt: v.taunt.trim(), ts: Date.now() };
-    save(); connect();
+    data.profile = { ...data.profile, taunt: v.taunt.trim(), ts: Date.now() };
+    save(); render();
   }
 });
 
