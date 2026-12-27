@@ -1,5 +1,6 @@
 import { iso, stats, merge, activeDays, rm, weekCount, mondayOf, META, dose, routine } from './logic.js';
 import * as timer from './timer.js';
+import { anim } from './anim.js';
 import * as sync from './sync.js';
 
 const $ = s => document.querySelector(s);
@@ -109,6 +110,7 @@ function editDay(k, pick) {
 /* ---------- Plan y ejercicios ---------- */
 const exCard = (e, history) => `<div class="card"><div class="row between"><h3>${esc(e.nombre)}</h3><span class="tag">${esc(e.cat)}</span></div>
   <p class="muted">${esc(e.para)}</p>${e.aviso ? `<p>⚠️ ${esc(e.aviso)}</p>` : ''}
+  ${anim(e.id, esc(e.nombre))}
   ${doseBlock(e)}
   <details><summary>Cómo se hace</summary><ol>${e.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol></details>
   ${e.crono ? `<button data-timer="${esc(e.id)}">⏱️ Cronometrar</button>` : ''}
@@ -182,7 +184,7 @@ function sesion() {
   const e = exercises.find(x => x.id === s.id), l = liftFor(e.id), d = l && current(l);
   const amount = !d ? '' : l.segundos ? `${l.veces ? `${esc(l.veces)} × ` : ''}${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`;
   view.innerHTML = `${head}<p class="muted">Paso ${i + 1} de ${steps.length}</p>
-    <div class="card"><h2 style="margin-top:0">${esc(e.nombre)}</h2>
+    <div class="card"><h2 style="margin-top:0">${esc(e.nombre)}</h2>${anim(e.id, esc(e.nombre))}
       ${d ? `<p>Serie ${s.set} de ${s.sets}</p><p class="big">${amount}${d.weight || l.peso === 0 ? ` · ${esc(d.weight)} kg` : ''}</p>` : `<p>${esc(e.para)}</p>`}
       ${e.aviso ? `<p>⚠️ ${esc(e.aviso)}</p>` : ''}
       ${l?.segundos ? '<button data-work>⏱️ Cronómetro</button><div id="clock"></div>' : ''}
