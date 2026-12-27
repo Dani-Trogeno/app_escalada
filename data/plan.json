@@ -5,8 +5,8 @@
  "hasta": "2027-01-31",
  "entrenos": [
   {"id": "casa1", "titulo": "Casa 1", "parejas": true, "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  {"id": "multi1", "titulo": "Multipresa 1 · Fuerza máxima", "ejercicios": ["calentamiento", "suspensiones"]},
   {"id": "casa2", "titulo": "Casa 2", "parejas": true, "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
-  {"id": "multi1", "titulo": "Multipresa 1 · Suspensiones máximas", "ejercicios": ["calentamiento", "suspensiones"]},
   {"id": "multi2", "titulo": "Multipresa 2 · Repeaters", "ejercicios": ["calentamiento", "repeaters"]}
  ]
 }
