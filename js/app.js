@@ -206,11 +206,11 @@ function paintClock() {
   const el = $('#clock');
   if (!el) return;
   const v = timer.view();
-  if (tab === 'sesion' && !v) return void (el.innerHTML = '');
+  if (tab !== 'crono' && !v) return void (el.innerHTML = '');
   const names = { prep: 'Prepárate', work: '¡APRIETA!', rest: 'Descansa' };
   if (!v) el.innerHTML = '<div class="timer"><div class="num">0:00</div></div>';
   else if (v.done) el.innerHTML = '<div class="timer work"><div class="num">💪</div><p>¡Terminado!</p></div>';
-  else el.innerHTML = `<div class="timer ${v.type}"><p>${names[v.type]}${v.paused ? ' (pausado)' : ''}</p><div class="num">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</div>${tab === 'sesion' ? '' : `<p>Rep ${v.rep}/${esc(timer.config.reps)} · Serie ${v.set}/${esc(timer.config.sets)}</p>`}</div>`;
+  else el.innerHTML = `<div class="timer ${v.type}"><p>${names[v.type]}${v.paused ? ' (pausado)' : ''}</p><div class="num">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</div>${tab !== 'crono' ? '' : `<p>Rep ${v.rep}/${esc(timer.config.reps)} · Serie ${v.set}/${esc(timer.config.sets)}</p>`}</div>`;
 }
 
 /* ---------- Pesos ---------- */
@@ -243,6 +243,7 @@ function doseBlock(e) {
   if (!l) return '';
   const d = current(l);
   return `<p><b>${esc(d.sets)} series × ${l.segundos ? `${l.veces ? `${esc(l.veces)} × ` : ''}${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`}</b> · descanso ${esc(d.rest)} s${d.weight || l.peso === 0 ? ` · ${esc(d.weight)} kg` : ''}</p>
+    <p><button type="button" data-pause="${esc(d.rest)}">⏱️ Descanso ${esc(d.rest)} s</button></p>
     <details><summary class="btn">✏️ Cambiar peso y ${l.segundos ? 'tiempo' : 'repeticiones'}</summary>${liftForm(l)}</details>`;
 }
 const shortDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
@@ -328,8 +329,7 @@ function render() {
 
 let wasDone = false;
 function onTimer() {
-  if (tab === 'sesion') return paintClock();
-  if (tab !== 'crono') return;
+  if (tab !== 'crono') return paintClock();
   const done = !!timer.view()?.done;
   if (done && !wasDone) crono(); else paintClock();
   wasDone = done;
@@ -345,6 +345,15 @@ document.addEventListener('click', e => {
   else if (d.mark) editDay(d.mark, d.pick);
   else if (d.step) goTo(+d.step);
   else if ('rest' in d) goTo(session.i, true);
+  else if (d.pause) {
+    // La cuenta atrás sale debajo del botón, sin moverse de la pantalla
+    const secs = +d.pause;
+    timer.setConfig({ prep: 0, work: secs, rest: 0, reps: 1, sets: 1, setRest: 0 }, 'Descanso');
+    timer.start([{ type: 'rest', secs, rep: 1, set: 1 }]);
+    $('#clock')?.remove();
+    b.parentElement.insertAdjacentHTML('afterend', '<div id="clock"></div>');
+    paintClock();
+  }
   else if ('work' in d) {
     const e = exercises.find(x => x.id === sessionSteps()[session.i].id), secs = current(liftFor(e.id)).secs;
     timer.setConfig({ prep: 5, work: +secs, rest: liftFor(e.id).veces ? e.crono.rest : 0, reps: liftFor(e.id).veces || 1, sets: 1, setRest: 0 }, e.nombre);

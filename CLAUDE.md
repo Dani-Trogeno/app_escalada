@@ -2,7 +2,7 @@
 
 Dani y Miquel planifican con Claude el mes; Claude lo escribe en `data/plan.json`
 (`desde`, `hasta` y `entrenos: [{"id", "titulo", "ejercicios": [ids de data/exercises.json], "parejas"}]`; con `parejas: true`
-la rutina alterna las series de cada dos ejercicios seguidos y solo descansa tras la segunda biserie).
+la rutina alterna las series de cada dos ejercicios seguidos y descansa tras cada biserie).
 Son 4 entrenos por semana sin días fijos; la semana se completa al hacer los 4 (`META` en `js/logic.js`).
 Ellos marcan en el móvil si han entrenado. Antes de planificar, pregunta cómo fue el mes anterior.
 
