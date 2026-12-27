@@ -181,7 +181,7 @@ function sesion() {
   const amount = !d ? '' : l.segundos ? `${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`;
   view.innerHTML = `${head}<p class="muted">Paso ${i + 1} de ${steps.length}</p>
     <div class="card"><h2 style="margin-top:0">${esc(e.nombre)}</h2>
-      ${d ? `<p>Serie ${s.set} de ${s.sets}</p><p class="big">${amount}${d.weight ? ` · ${esc(d.weight)} kg` : ''}</p>` : `<p>${esc(e.para)}</p>`}
+      ${d ? `<p>Serie ${s.set} de ${s.sets}</p><p class="big">${amount}${d.weight || l.peso === 0 ? ` · ${esc(d.weight)} kg` : ''}</p>` : `<p>${esc(e.para)}</p>`}
       ${e.aviso ? `<p>⚠️ ${esc(e.aviso)}</p>` : ''}
       ${l?.segundos ? '<button data-work>⏱️ Cronómetro</button><div id="clock"></div>' : ''}
       <details${d ? '' : ' open'}><summary>Cómo se hace</summary><ol>${e.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
@@ -242,7 +242,7 @@ function doseBlock(e) {
   const l = liftFor(e.id);
   if (!l) return '';
   const d = current(l);
-  return `<p><b>${esc(d.sets)} series × ${l.segundos ? `${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`}</b> · descanso ${esc(d.rest)} s${d.weight ? ` · ${esc(d.weight)} kg` : ''}</p>
+  return `<p><b>${esc(d.sets)} series × ${l.segundos ? `${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`}</b> · descanso ${esc(d.rest)} s${d.weight || l.peso === 0 ? ` · ${esc(d.weight)} kg` : ''}</p>
     <details><summary>Cambiar peso, ${l.segundos ? 'tiempo' : 'repeticiones'} o series</summary>${liftForm(l)}</details>`;
 }
 const shortDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
@@ -251,7 +251,7 @@ function pesos() {
   const me = mine(), other = friend();
   view.innerHTML = '<h1>Pesos</h1>' + lifts.map(e => {
     const history = liftsOf(me.marks, e.id), last = history[0]?.[1], theirs = liftsOf(other?.marks, e.id)[0]?.[1];
-    return `<div class="card"><h3>${esc(e.nombre)}</h3><p class="muted">Propuesto: ${esc(e.series)}×${esc(e.segundos ? `${e.segundos} s` : e.reps)}, descanso ${esc(e.descanso)} s${e.peso ? `, ${esc(e.peso)} kg` : ''}. ${esc(e.nota)}</p>
+    return `<div class="card"><h3>${esc(e.nombre)}</h3><p class="muted">Propuesto: ${esc(e.series)}×${esc(e.segundos ? `${e.segundos} s` : e.reps)}, descanso ${esc(e.descanso)} s${e.peso != null ? `, ${esc(e.peso)} kg` : ''}. ${esc(e.nota)}</p>
       <p>${last ? `<b>Última (${shortDate(last.date)}):</b> ${liftText(e, last)}` : 'Aún no has apuntado nada.'}</p>
       ${theirs ? `<p class="muted">${esc(other.profile.name)} (${shortDate(theirs.date)}): ${liftText(e, theirs)}</p>` : ''}
       <details><summary>Apuntar</summary>${liftForm(e)}</details>
