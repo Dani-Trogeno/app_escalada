@@ -22,8 +22,8 @@ const ANIM = {
   'fondos-triceps': { bg: floor + '<path d="M22 62H48M25 62V94M45 62V94M24 62V38"/>', l: [['48,62 48,49 52,36', '48,62 36,53 52,52'], ['52,36 56,62', '52,52 58,78'],
     ['56,62 76,66 94,92', '58,78 78,72 94,92']], h: [[54, 27], [54, 43]] },
   'bloqueo-piernas': { bg: floor + '<path d="M28 8V94"/>', l: [['34,30 35,54', '34,44 35,68'], ['35,54 50,72 58,92', '35,68 58,68 58,92'], ['34,32 42,44 46,54', '34,46 42,58 46,66']], h: [[37, 20], [37, 34]] },
-  // Tumbado, codo a 90º sobre una toalla: la mancuerna baja hacia la cabeza y vuelve
-  'compensatorios-hombro': { bg: '<path d="M5 88H115"/><rect x="50" y="79" width="22" height="7" rx="3"/>', l: [['8,83 30,83 72,81', '8,83 30,83 72,81'], ['72,81 92,81', '72,81 92,81'], ['92,81 62,74', '92,81 62,74'], ['62,74 62,38', '62,74 90,54']], h: [[103, 79], [103, 79]], w: [[62, 34], [93, 52]] },
+  // Tumbado, codo a 90º sobre una toalla: la mano va hacia la cabeza contra la goma y vuelve
+  'compensatorios-hombro': { bg: '<path d="M5 88H115"/><rect x="50" y="79" width="22" height="7" rx="3"/>', l: [['8,83 30,83 72,81', '8,83 30,83 72,81'], ['72,81 92,81', '72,81 92,81'], ['92,81 62,74', '92,81 62,74'], ['62,74 62,38', '62,74 90,54']], h: [[103, 79], [103, 79]], g: ['14,40 62,38', '14,40 90,54'] },
   'compensatorios-muneca': { bg: '<path d="M10 66H74M16 66V94M68 66V94"/>', l: [['14,60 72,60'], ['72,60 92,74', '72,60 91,45']], w: [[95, 76], [94, 42]] },
   'rueda-abdominal': { bg: floor, l: [['18,91 36,91'], ['36,91 40,66', '36,91 54,78'], ['40,66 62,58', '54,78 80,76'], ['62,58 66,85', '80,76 104,85']], h: [[72, 56], [90, 74]], w: [[66, 86], [104, 86]] },
 };
@@ -39,5 +39,6 @@ export function anim(id, label = '') {
   if (!x) return '';
   const lines = x.l.map(([a, b]) => `<polyline points="${a}">${move('points', a, b)}</polyline>`).join('');
   const dot = (p, r, cls) => p ? `<circle class="${cls}" cx="${p[0][0]}" cy="${p[0][1]}" r="${r}">${move('cx', p[0][0], p[1][0])}${move('cy', p[0][1], p[1][1])}</circle>` : '';
-  return `<svg class="anim" viewBox="0 0 120 100" role="img" aria-label="${label}"><g class="bg">${x.bg || ''}</g>${lines}${dot(x.h, 7, 'head')}${dot(x.w, 5, 'weight')}</svg>`;
+  const band = x.g ? `<polyline class="band" points="${x.g[0]}">${move('points', ...x.g)}</polyline>` : '';
+  return `<svg class="anim" viewBox="0 0 120 100" role="img" aria-label="${label}"><g class="bg">${x.bg || ''}</g>${band}${lines}${dot(x.h, 7, 'head')}${dot(x.w, 5, 'weight')}</svg>`;
 }

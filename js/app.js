@@ -189,7 +189,7 @@ function sesion() {
       ${e.aviso ? `<p>⚠️ ${esc(e.aviso)}</p>` : ''}
       ${l?.segundos ? '<button data-work>⏱️ Cronómetro</button><div id="clock"></div>' : ''}
       <details${d ? '' : ' open'}><summary>Cómo se hace</summary><ol>${e.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
-      ${l ? `<details><summary class="btn">✏️ Cambiar peso y ${l.segundos ? 'tiempo' : 'repeticiones'}</summary>${liftForm(l)}</details>` : ''}</div>
+      ${l ? `<details><summary class="btn">✏️ Cambiar ${l.sinPeso ? '' : 'peso y '}${l.segundos ? 'tiempo' : 'repeticiones'}</summary>${liftForm(l)}</details>` : ''}</div>
     <div class="row">${!next ? `<button class="primary" data-step="${steps.length}">Terminar</button>`
       : s.rest ? `<button class="primary" data-rest>Descanso ${s.rest} s</button>`
       : `<button class="primary" data-step="${i + 1}">Siguiente ejercicio →</button>`}
@@ -220,7 +220,7 @@ function paintClock() {
 /* ---------- Pesos (se ven dentro de cada ejercicio) ---------- */
 const liftsOf = (marks, id) => Object.entries(marks || {}).filter(([, x]) => x.test === 'peso' && x.ex === id && !x.deleted)
   .sort(([, a], [, b]) => b.date.localeCompare(a.date) || b.ts - a.ts);
-const liftText = (e, x) => `${esc(x.weight)} kg · ${esc(x.sets)}×${esc(e.segundos ? `${x.secs} s` : x.reps)} · descanso ${esc(x.rest)} s${e.corporal ? '' : ` · RM ≈ ${rm(x.weight, x.reps)} kg`}`;
+const liftText = (e, x) => `${e.sinPeso ? '' : `${esc(x.weight)} kg · `}${esc(x.sets)}×${esc(e.segundos ? `${x.secs} s` : x.reps)} · descanso ${esc(x.rest)} s${e.corporal ? '' : ` · RM ≈ ${rm(x.weight, x.reps)} kg`}`;
 const liftFor = exId => lifts.find(l => (l.ejercicio || l.id) === exId);
 // Lo que toca ahora: lo último que has guardado o, si no hay nada, lo propuesto
 const current = l => dose(l, liftsOf(mine().marks, l.id)[0]?.[1]);
@@ -229,7 +229,7 @@ function liftForm(l) {
   const d = current(l);
   const field = (name, label, value, min, step = 1) => `<label>${label}<input type="number" inputmode="decimal" name="${name}" min="${min}" max="999" step="${step}" value="${esc(value)}" required></label>`;
   return `<form class="liftForm grid2" data-lift="${esc(l.id)}">
-    ${field('weight', l.corporal ? 'Peso añadido (kg)' : 'Peso (kg)', d.weight, 0, 0.25)}${l.segundos ? field('secs', 'Tiempo (s)', d.secs, 1) : field('reps', 'Repeticiones', d.reps, 1)}
+    ${l.sinPeso ? '' : field('weight', l.corporal ? 'Peso añadido (kg)' : 'Peso (kg)', d.weight, 0, 0.25)}${l.segundos ? field('secs', 'Tiempo (s)', d.secs, 1) : field('reps', 'Repeticiones', d.reps, 1)}
     ${field('sets', 'Series', d.sets, 1)}${field('rest', 'Descanso (s)', d.rest, 0)}
     <button class="primary">Guardar</button></form>`;
 }
@@ -248,7 +248,7 @@ function doseBlock(e) {
   const d = current(l);
   return `<p><b>${esc(d.sets)} series × ${l.segundos ? `${l.veces ? `${esc(l.veces)} × ` : ''}${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`}</b> · descanso ${esc(d.rest)} s${d.weight || l.peso === 0 ? ` · ${esc(d.weight)} kg` : ''}</p>
     <p><button type="button" data-pause="${esc(d.rest)}">⏱️ Descanso ${esc(d.rest)} s</button></p>
-    <details><summary class="btn">✏️ Cambiar peso y ${l.segundos ? 'tiempo' : 'repeticiones'}</summary>${liftForm(l)}</details>`;
+    <details><summary class="btn">✏️ Cambiar ${l.sinPeso ? '' : 'peso y '}${l.segundos ? 'tiempo' : 'repeticiones'}</summary>${liftForm(l)}</details>`;
 }
 const shortDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 
@@ -384,7 +384,7 @@ document.addEventListener('submit', async e => {
   const f = e.target, v = Object.fromEntries(new FormData(f));
   if (f.classList.contains('liftForm')) {
     const amount = 'secs' in v ? { secs: +v.secs } : { reps: +v.reps };
-    data.marks[Date.now()] = { test: 'peso', ex: f.dataset.lift, weight: +v.weight, ...amount, sets: +v.sets, rest: +v.rest, date: iso(new Date()), ts: Date.now() };
+    data.marks[Date.now()] = { test: 'peso', ex: f.dataset.lift, weight: +(v.weight || 0), ...amount, sets: +v.sets, rest: +v.rest, date: iso(new Date()), ts: Date.now() };
     save();
     if (tab === 'sesion' || tab === 'ejercicios') return render();
     // En una tarjeta solo se repinta esa, para no cerrar el día ni mover la pantalla

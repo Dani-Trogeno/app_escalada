@@ -7,7 +7,7 @@ Son 4 entrenos por semana sin días fijos; la semana se completa al hacer los 4 
 Ellos marcan en el móvil si han entrenado. Antes de planificar, pregunta cómo fue el mes anterior.
 
 Las dosis (se ven y se apuntan en la pestaña Ejercicios) están en `data/pesos.json` (`series`, `reps`, `descanso` en segundos; `corporal: true`
-si el peso es lastre, y entonces no se calcula la RM; `peso` es el de partida). Añade ahí cada ejercicio con peso, repeticiones o tiempo
+si el peso es lastre, y entonces no se calcula la RM; `peso` es el de partida; `sinPeso: true` si es con goma). Añade ahí cada ejercicio con peso, repeticiones o tiempo
 que se proponga: su tarjeta muestra esa dosis. Usa `segundos` en vez de `reps` si es por tiempo, el mismo `id` que en
 `exercises.json` (o `ejercicio` si difiere) y no repitas los números en `pasos`.
 Cada ejercicio del plan lleva su dibujo animado en `js/anim.js` (lo comprueba `npm test`).
