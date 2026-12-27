@@ -1,11 +1,11 @@
 {
  "nombre": "Del 11 al 31 de enero",
- "nota": "4 entrenos por semana, en el orden que queráis. Entre los dos de multipresa, dejad al menos un día.",
+ "nota": "4 entrenos por semana, en el orden que queráis. Entre los dos de multipresa, dejad al menos un día. En casa: 3 biseries de cada pareja, con descanso después de la segunda.",
  "desde": "2027-01-11",
  "hasta": "2027-01-31",
  "entrenos": [
-  {"id": "casa1", "titulo": "Casa 1 · Fuerza", "ejercicios": ["calentamiento", "dominadas", "antagonistas", "estirar"]},
-  {"id": "casa2", "titulo": "Casa 2 · Core", "ejercicios": ["calentamiento", "core", "antagonistas", "estirar"]},
+  {"id": "casa1", "titulo": "Casa 1", "parejas": true, "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
+  {"id": "casa2", "titulo": "Casa 2", "parejas": true, "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
   {"id": "multi1", "titulo": "Multipresa 1 · Suspensiones máximas", "ejercicios": ["calentamiento", "suspensiones"]},
   {"id": "multi2", "titulo": "Multipresa 2 · Repeaters", "ejercicios": ["calentamiento", "repeaters"]}
  ]

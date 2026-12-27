@@ -37,6 +37,29 @@ export function stats(sessions, now = new Date()) {
 // RM estimada (fórmula de Epley): peso máximo para una repetición
 export const rm = (weight, reps) => reps <= 1 ? weight : Math.round(weight * (1 + reps / 30) * 2) / 2;
 
+// Dosis actual de un ejercicio: la última apuntada y, si falta algo, la propuesta
+export const dose = (def, last) => ({
+  weight: last?.weight ?? 0,
+  sets: last?.sets ?? def.series,
+  rest: last?.rest ?? def.descanso,
+  ...(def.segundos ? { secs: last?.secs ?? def.segundos } : { reps: last?.reps ?? def.reps }),
+});
+
+// Orden de la sesión, serie a serie. Por parejas (biseries) se alternan los dos y solo se descansa tras la segunda
+export function routine(items, pairs) {
+  const out = [], size = pairs ? 2 : 1;
+  for (let i = 0; i < items.length; i += size) {
+    const group = items.slice(i, i + size);
+    for (let set = 1; set <= Math.max(...group.map(x => x.sets)); set++) {
+      const turn = group.filter(x => x.sets >= set);
+      const rest = Math.max(...turn.map(x => x.rest));
+      turn.forEach((x, j) => out.push({ id: x.id, set, sets: x.sets, rest: j === turn.length - 1 && (!pairs || set === 2) ? rest : 0 }));
+    }
+  }
+  if (out.length) out.at(-1).rest = 0;
+  return out;
+}
+
 // Fusiona dos copias de los datos: en cada entrada gana la más reciente
 export function merge(a, b) {
   const out = { ...a, sessions: { ...a.sessions }, marks: { ...a.marks } };

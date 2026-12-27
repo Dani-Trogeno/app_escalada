@@ -1,7 +1,7 @@
 // Sincronización con Firebase (solo se carga si hay configuración)
-import { firebaseConfig } from './config.js';
+import { firebaseConfig, LOGIN } from './config.js';
 
-export const enabled = !!firebaseConfig;
+export const enabled = !!firebaseConfig && LOGIN;
 const CDN = 'https://www.gstatic.com/firebasejs/11.0.0/';
 let fb, auth, db;
 
