@@ -131,7 +131,8 @@ function planView() {
       ${inPlan(today) && !done.has(x.id) ? `<button class="primary" data-day="${today}" data-pick="${esc(x.id)}">Marcarlo hoy</button>` : ''}</div>`).join('');
 }
 
-const ejercicios = () => { view.innerHTML = '<h1>Ejercicios</h1>' + exercises.map(exCard).join(''); };
+// Solo los del plan actual, en el orden de los entrenos y sin repetir
+const ejercicios = () => { view.innerHTML = '<h1>Ejercicios</h1>' + dayExercises({ ejercicios: [...new Set(plan.entrenos.flatMap(x => x.ejercicios))] }).map(exCard).join(''); };
 
 /* ---------- Rutina paso a paso ---------- */
 let session = null; // { id, i, resting }
