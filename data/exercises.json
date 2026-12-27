@@ -18,5 +18,6 @@
  {"id":"flexiones","nombre":"Flexiones","cat":"Fuerza","para":"Empuje.","pasos":["Cuerpo recto, codos a unos 45º del tronco.","Deja 2 repeticiones en reserva."]},
  {"id":"compensatorios-hombro","nombre":"Compensatorios de hombro","cat":"Prevención","para":"Equilibrar el hombro.","pasos":["Rotación externa con goma.","Separar la goma con brazos estirados.","Y-T-W boca abajo."]},
  {"id":"dominadas-biceps","nombre":"Dominadas de bíceps","cat":"Fuerza","para":"Tracción con más bíceps.","pasos":["Agarre supino (palmas hacia ti).","Deja 2 repeticiones en reserva.","Si no salen, negativas de 5 s o goma."]},
- {"id":"rueda-abdominal","nombre":"Rueda abdominal","cat":"Core","para":"Abdomen y tensión para los desplomes.","pasos":["De rodillas, pelvis metida y abdomen apretado.","Rueda hacia delante sin arquear la lumbar y vuelve.","Acorta el recorrido si se arquea la espalda."]}
+ {"id":"rueda-abdominal","nombre":"Rueda abdominal","cat":"Core","para":"Abdomen y tensión para los desplomes.","pasos":["De rodillas, pelvis metida y abdomen apretado.","Rueda hacia delante sin arquear la lumbar y vuelve.","Acorta el recorrido si se arquea la espalda."]},
+ {"id":"compensatorios-muneca","nombre":"Compensatorios de muñeca","cat":"Prevención","para":"Equilibrar antebrazos y muñecas.","pasos":["Antebrazo apoyado en el muslo o una mesa, con la palma hacia abajo y la pesa en la mano.","Sube el dorso de la mano y baja despacio, sin mover el antebrazo.","Primero una mano y luego la otra."]}
 ]

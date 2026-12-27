@@ -6,7 +6,7 @@
  "entrenos": [
   {"id": "casa1", "titulo": "Físico 1", "parejas": true, "ejercicios": ["dominadas", "hollow", "fondos-hombro", "lumbares", "fondos-triceps", "bloqueo-piernas"]},
   {"id": "multi1", "titulo": "Multipresa - Fuerza", "ejercicios": ["suspensiones"]},
-  {"id": "casa2", "titulo": "Físico 2", "parejas": true, "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "lumbares", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
+  {"id": "casa2", "titulo": "Físico 2", "parejas": true, "ejercicios": ["flexiones", "hollow", "compensatorios-hombro", "compensatorios-muneca", "dominadas-biceps", "bloqueo-piernas", "rueda-abdominal"]},
   {"id": "multi2", "titulo": "Multipresa - Resistencia", "ejercicios": ["repeaters"]}
  ]
 }
