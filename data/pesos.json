@@ -3,7 +3,7 @@
  {"id":"hollow","nombre":"Hollow (hollow body)","corporal":true,"series":3,"segundos":30,"descanso":60},
  {"id":"fondos-hombro","nombre":"Fondos de hombro","corporal":true,"series":3,"reps":8,"descanso":120},
  {"id":"lumbares","nombre":"Lumbares","corporal":true,"series":3,"reps":15,"descanso":60},
- {"id":"fondos-triceps","nombre":"Fondos de tríceps","corporal":true,"series":3,"reps":10,"descanso":120},
+ {"id":"fondos-triceps","nombre":"Fondos de tríceps","corporal":true,"series":3,"reps":12,"descanso":120},
  {"id":"bloqueo-piernas","nombre":"Bloqueo a 90º de piernas","corporal":true,"series":3,"segundos":40,"descanso":60},
  {"id":"flexiones","nombre":"Flexiones","corporal":true,"series":3,"reps":12,"descanso":120},
  {"id":"compensatorios-hombro","nombre":"Compensatorios de hombro","corporal":true,"series":3,"reps":15,"descanso":60},
