@@ -338,6 +338,7 @@ function onTimer() {
 }
 
 document.addEventListener('click', e => {
+  e.target.closest('svg.anim')?.setCurrentTime(0); // tocar un dibujo lo repite
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;

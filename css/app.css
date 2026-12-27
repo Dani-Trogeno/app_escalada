@@ -39,4 +39,5 @@ summary.btn{display:inline-block;list-style:none;cursor:pointer;border:1px solid
 summary.btn::-webkit-details-marker{display:none}
 .anim{display:block;width:100%;max-width:240px;margin:8px auto;background:var(--bg);border-radius:12px;fill:none;stroke:var(--text);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .anim .bg{stroke:var(--muted);stroke-width:3}.anim .head{fill:var(--text);stroke:none}.anim .weight{fill:var(--accent);stroke:none}
-.anim .band{stroke:var(--accent);stroke-width:3}
+.anim .band{stroke:#e5484d;stroke-width:5}.anim .arm{stroke:#e8b796;stroke-width:11}.anim .skin{fill:#e8b796;stroke:none}.anim .hair{fill:#4a3428;stroke:none}
+.anim .bed{fill:var(--line);stroke:none}.anim .towel{fill:#e6e9ee;stroke:none}
