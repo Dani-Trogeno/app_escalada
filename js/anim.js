@@ -50,3 +50,17 @@ export function anim(id, label = '') {
   const body = x.l.map(a => line(a, x.fist ? 'arm' : '')).join('') + dot(x.h, 7, 'head') + dot(x.w, 5, 'weight') + dot(x.fist, 7, 'skin');
   return `<svg class="anim" viewBox="0 0 120 100" role="img" aria-label="${label}"><g class="bg">${x.bg || ''}</g>${body}${x.fg || ''}${x.band ? line(x.band, 'band') : ''}</svg>`;
 }
+
+// Para el descanso: un perezoso colgado, echando la siesta
+const loop = (type, values, dur, extra = '') => `<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${dur}" repeatCount="indefinite" ${extra}/>`;
+const zzz = [0, 1, 2].map(i => `<text class="zzz" x="${86 + i * 8}" y="${44 - i * 9}" font-size="${9 + i * 3}" opacity="0">z<animate attributeName="opacity" values="0;1;0" begin="${i * 0.6}s" dur="2.4s" repeatCount="indefinite"/></text>`).join('');
+
+export const sleepySloth = () => `<svg class="anim sloth" viewBox="0 0 120 100" role="img" aria-label="Un perezoso dormido, colgado de la barra"><path class="bg" d="M8 14H112"/>
+  <g>${loop('rotate', '-7 60 14;7 60 14;-7 60 14', '4s')}
+    <path class="fur limb" d="M44 14Q40 40 52 56M76 14Q80 40 68 56"/><path class="claw" d="M40 16q4-9 8 0M72 16q4-9 8 0"/>
+    <ellipse class="fur" cx="60" cy="68" rx="19" ry="22"/><path class="fur limb" d="M50 82L46 94M70 82L74 94"/>
+    <circle class="fur" cx="60" cy="46" r="17"/><ellipse class="face" cx="60" cy="48" rx="13" ry="11"/>
+    <path class="mask" d="M49 44q6-4 9 2M71 44q-6-4-9 2"/><path class="eye" d="M50 45q3 3 6 0M64 45q3 3 6 0"/>
+    <ellipse class="nose" cx="60" cy="50" rx="3" ry="2"/>
+    <ellipse class="nose" cx="60" cy="55" rx="2.5" ry="1"><animate attributeName="ry" values="1;3.5;1" dur="2.4s" repeatCount="indefinite"/></ellipse>
+  </g>${zzz}</svg>`;

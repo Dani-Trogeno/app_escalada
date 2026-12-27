@@ -41,3 +41,5 @@ summary.btn::-webkit-details-marker{display:none}
 .anim .bg{stroke:var(--muted);stroke-width:3}.anim .head{fill:var(--text);stroke:none}.anim .weight{fill:var(--accent);stroke:none}
 .anim .band{stroke:#e5484d;stroke-width:5}.anim .arm{stroke:#e8b796;stroke-width:11}.anim .skin{fill:#e8b796;stroke:none}.anim .hair{fill:#4a3428;stroke:none}
 .anim .bed{fill:var(--line);stroke:none}.anim .towel{fill:#e6e9ee;stroke:none}
+.anim .fur{fill:#a98563;stroke:none}.anim .limb{fill:none;stroke:#a98563;stroke-width:9}.anim .face{fill:#e9d6bb;stroke:none}.anim .nose{fill:#3a2a1e;stroke:none}
+.anim .mask{stroke:#6b4a32;stroke-width:4}.anim .eye{stroke:#3a2a1e;stroke-width:1.5}.anim .claw{stroke:#e9d6bb;stroke-width:2}.anim .zzz{fill:var(--blue);stroke:none;font-weight:800}

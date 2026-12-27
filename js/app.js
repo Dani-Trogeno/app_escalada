@@ -1,6 +1,6 @@
 import { iso, stats, merge, activeDays, rm, weekCount, mondayOf, META, dose, routine } from './logic.js';
 import * as timer from './timer.js';
-import { anim } from './anim.js';
+import { anim, sleepySloth } from './anim.js';
 import * as sync from './sync.js';
 
 const $ = s => document.querySelector(s);
@@ -176,7 +176,7 @@ function sesion() {
   const i = Math.max(0, session.i), s = steps[i], next = steps[i + 1];
   const name = id => esc(exercises.find(e => e.id === id).nombre);
   if (session.resting) {
-    view.innerHTML = `${head}<div id="clock"></div><p>Después: <b>${name(next.id)}</b> · serie ${next.set} de ${next.sets}</p>
+    view.innerHTML = `${head}<div id="clock"></div>${sleepySloth()}<p>Después: <b>${name(next.id)}</b> · serie ${next.set} de ${next.sets}</p>
       <div class="row"><button class="primary" data-step="${i + 1}">Siguiente ejercicio →</button><button data-toggle>Pausa / Seguir</button><button data-step="${i}">← Atrás</button></div>`;
     return paintClock();
   }
@@ -341,8 +341,9 @@ document.addEventListener('click', e => {
     const secs = +d.pause;
     timer.setConfig({ prep: 0, work: secs, rest: 0, reps: 1, sets: 1, setRest: 0 }, 'Descanso');
     timer.start([{ type: 'rest', secs, rep: 1, set: 1 }]);
+    $('.restbox')?.remove();
     $('#clock')?.remove();
-    b.parentElement.insertAdjacentHTML('afterend', '<div id="clock"></div>');
+    b.parentElement.insertAdjacentHTML('afterend', `<div class="restbox"><div id="clock"></div>${sleepySloth()}</div>`);
     paintClock();
   }
   else if ('work' in d) {
