@@ -6,7 +6,7 @@ import * as sync from './sync.js';
 const $ = s => document.querySelector(s);
 const view = $('#view'), dlg = $('#dlg');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PRUEBAS = { cuelgue: 'Cuelgue máx. 20 mm (s)', dominadas: 'Dominadas máx. (reps)', grado: 'Grado máximo de bloque' };
+
 
 const KEY = 'escalada';
 // Solo hay dos usuarios, creados de antemano. Firebase pide un email: se forma a partir del usuario.
@@ -53,7 +53,7 @@ async function connect() {
 const fromLog = p => ({ uid: p.id, profile: { name: p.nombre, taunt: p.mensaje, ts: 0 }, sessions: p.sesiones, marks: p.marcas });
 function mine() {
   if (sync.enabled) return data;
-  const me = members.find(m => m.uid === data.me) || members[0];
+  const me = members[0];
   return { ...me, sessions: { ...me.sessions, ...data.sessions }, marks: { ...me.marks, ...data.marks } };
 }
 const myId = () => sync.enabled ? user?.uid : mine().uid;
@@ -262,13 +262,6 @@ function liftHistory(e) {
 }
 
 /* ---------- Pique (va debajo del calendario) ---------- */
-function best(marks, test) {
-  const values = Object.values(marks || {}).filter(x => x.test === test && !x.deleted).map(x => x.value);
-  if (!values.length) return '—';
-  // Los grados (6a+, V4…) se comparan como texto "natural"
-  return values.sort((a, b) => String(a).localeCompare(String(b), 'es', { numeric: true })).at(-1);
-}
-
 function pique() {
   const all = [{ ...mine(), uid: myId() }, ...others()];
   const rows = all.map(m => ({ m, s: stats(m.sessions) })).sort((a, b) => b.s.month - a.s.month || b.s.week - a.s.week);
@@ -277,9 +270,6 @@ function pique() {
   return `<h2>Pique 🔥</h2>
     <div class="card"><table><tr><th></th><th>Semana</th><th>Mes</th><th>Total</th><th>Racha</th></tr>
       ${rows.map((r, i) => `<tr><td>${all.length > 1 && i === 0 && r.s.month ? '👑 ' : ''}${name(r.m)}</td><td>${r.s.week}/${META}</td><td>${r.s.month}</td><td>${r.s.total}</td><td>${r.s.streak}</td></tr>`).join('')}</table></div>
-    <div class="card"><h3>Récords</h3><table><tr><th></th>${all.map(m => `<th>${name(m)}</th>`).join('')}</tr>
-      ${Object.entries(PRUEBAS).map(([k, t]) => `<tr><td>${t}</td>${all.map(m => `<td>${esc(best(m.marks, k))}</td>`).join('')}</tr>`).join('')}</table>
-      ${sync.enabled ? `<form id="markForm" class="row" style="margin-top:10px"><select name="test">${Object.entries(PRUEBAS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><input name="value" placeholder="Tu marca (ej. 25 o 6b+)" maxlength="10" required><button>Apuntar marca</button></form>` : ''}</div>
     ${taunts.map(m => `<div class="card">💬 <b>${name(m)}:</b> ${esc(m.profile.taunt)}</div>`).join('')}
     ${account()}`;
 }
@@ -294,8 +284,7 @@ const ERRORS = {
 function account() {
   const p = data.profile;
   const err = syncError ? `<p>⚠️ No se pudo (${esc(ERRORS[syncError] || syncError)})</p>` : '';
-  if (!sync.enabled) return `<div class="card"><h3>¿Quién eres en este móvil?</h3><div class="row">${members.map(m => `<button data-me="${esc(m.uid)}" class="${m.uid === myId() ? 'primary' : ''}">${esc(m.profile.name)}</button>`).join('')}</div>
-    <p class="muted">Marca tus días en el calendario. Para que os veáis el uno al otro falta activar la sincronización.</p></div>`;
+  if (!sync.enabled) return '';
   if (!user) return `<div class="card"><p class="muted">Sin conexión: los cambios se subirán cuando vuelvas a abrir la app con internet.</p></div>`;
   return `<form id="profileForm" class="card"><h3>${esc(p.name)}</h3>${err}
     <label>Mensaje para picar<input name="taunt" maxlength="120" value="${esc(p.taunt)}" placeholder="¿Hoy tampoco vas al roco?"></label>
@@ -363,7 +352,6 @@ document.addEventListener('click', e => {
   }
   else if (d.unlift) { if (confirm('¿Borrar este registro?')) { data.marks[d.unlift] = { ...data.marks[d.unlift], deleted: true, ts: Date.now() }; save(); render(); } }
   else if (d.month) { month = new Date(month.getFullYear(), month.getMonth() + +d.month, 1); render(); }
-  else if (d.me) { data.me = d.me; save(); render(); }
   else if ('close' in d) dlg.close();
   else if ('delete' in d) { data.sessions[$('#dayForm').dataset.day] = { deleted: true, ts: Date.now() }; save(); dlg.close(); render(); }
   else if (d.timer) { dlg.close(); const ex = exercises.find(x => x.id === d.timer); if (!(timer.label === ex.nombre && timer.view() && !timer.view().done)) timer.setConfig(timerFor(ex), ex.nombre); tab = 'crono'; render(); scrollTo(0, 0); }
@@ -394,11 +382,6 @@ document.addEventListener('submit', async e => {
     const done = e.submitter?.value !== 'no';
     data.sessions[f.dataset.day] = { done, ...(done && v.s ? { s: v.s } : {}), note: v.note, ts: Date.now() };
     save(); dlg.close(); render();
-  } else if (f.id === 'markForm') {
-    const value = v.test === 'grado' ? v.value.trim() : parseFloat(v.value.replace(',', '.'));
-    if (value === '' || Number.isNaN(value)) return alert('Escribe un número');
-    data.marks[Date.now()] = { test: v.test, value, date: iso(new Date()), ts: Date.now() };
-    save(); render();
   } else if (f.id === 'authForm') {
     syncError = '';
     await enter(v.user, v.pass);
