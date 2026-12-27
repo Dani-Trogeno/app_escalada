@@ -44,7 +44,7 @@ async function connect() {
     if (remote) data = merge(data, remote);
     data.profile = { ...data.profile, name: USERS[id] };
     save();
-    unwatch = sync.watch(g, m => { members = m.filter(x => USERS[x.owner] && x.owner !== id).map(x => ({ ...x, profile: { ...x.profile, name: USERS[x.owner] } })); if (['calendario', 'plan', 'pique'].includes(tab)) render(); /* Ejercicios no, para no borrar lo que se escribe */ }, fail);
+    unwatch = sync.watch(g, m => { members = m.filter(x => USERS[x.owner] && x.owner !== id).map(x => ({ ...x, profile: { ...x.profile, name: USERS[x.owner] } })); if (['calendario', 'plan'].includes(tab)) render(); /* Ejercicios no, para no borrar lo que se escribe */ }, fail);
   } catch (e) { fail(e); }
   render();
 }
@@ -72,13 +72,12 @@ function calendario() {
     const state = status(me.sessions[k]), theirs = status(other?.sessions?.[k]);
     cells += `<button data-day="${k}" class="${state} ${k === iso(new Date()) ? 'today' : ''}">${d}${theirs ? `<em class="${theirs}">${initial}</em>` : ''}</button>`;
   }
-  const row = (name, s) => `<h2>${name}</h2><div class="stats"><div><b>${s.week}/${META}</b>semana${s.week >= META ? ' ✅' : ''}</div><div><b>${s.month}</b>este mes</div><div><b>${s.streak}</b>racha de semanas</div></div>`;
   view.innerHTML = `
     <h1>Calendario</h1>
     <div class="row between"><button data-month="-1">‹</button><h2 style="margin:0">${esc(month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}</h2><button data-month="1">›</button></div>
     <div class="cal" style="margin-top:10px">${cells}</div>
     <p class="muted">Color del día: tú. ${other ? `Círculo con ${initial}: ${esc(other.profile.name)}. ` : ''}Verde: entrenado · Rojo: no.</p>
-    ${row(esc(me.profile?.name || 'Yo') + ' (tú)', stats(me.sessions))}${other ? row(esc(other.profile.name), stats(other.sessions)) : ''}`;
+    ${pique()}`;
 }
 
 const status = s => !s || s.deleted ? '' : s.done === false ? 'missed' : 'done';
@@ -262,7 +261,7 @@ function liftHistory(e) {
     ${history.length ? `<details><summary>Historial (${history.length})</summary>${history.map(([id, x]) => `<div class="row between"><span class="muted">${shortDate(x.date)}: ${liftText(l, x)}</span><button data-unlift="${esc(id)}" aria-label="Borrar">✕</button></div>`).join('')}</details>` : ''}`;
 }
 
-/* ---------- Pique ---------- */
+/* ---------- Pique (va debajo del calendario) ---------- */
 function best(marks, test) {
   const values = Object.values(marks || {}).filter(x => x.test === test && !x.deleted).map(x => x.value);
   if (!values.length) return '—';
@@ -275,7 +274,7 @@ function pique() {
   const rows = all.map(m => ({ m, s: stats(m.sessions) })).sort((a, b) => b.s.month - a.s.month || b.s.week - a.s.week);
   const name = m => esc(m.profile?.name || 'Yo');
   const taunts = all.filter(m => m.profile?.taunt).sort((a, b) => b.profile.ts - a.profile.ts);
-  view.innerHTML = `<h1>Pique 🔥</h1>
+  return `<h2>Pique 🔥</h2>
     <div class="card"><table><tr><th></th><th>Semana</th><th>Mes</th><th>Total</th><th>Racha</th></tr>
       ${rows.map((r, i) => `<tr><td>${all.length > 1 && i === 0 && r.s.month ? '👑 ' : ''}${name(r.m)}</td><td>${r.s.week}/${META}</td><td>${r.s.month}</td><td>${r.s.total}</td><td>${r.s.streak}</td></tr>`).join('')}</table></div>
     <div class="card"><h3>Récords</h3><table><tr><th></th>${all.map(m => `<th>${name(m)}</th>`).join('')}</tr>
@@ -311,7 +310,7 @@ async function enter(name, pass) {
 }
 
 /* ---------- Eventos ---------- */
-const VIEWS = { calendario, plan: planView, ejercicios, crono, pique, sesion };
+const VIEWS = { calendario, plan: planView, ejercicios, crono, sesion };
 // Sin sesión solo se ve la pantalla de entrada
 function loginView() {
   view.innerHTML = checking ? '<p class="muted">Cargando…</p>' : `<h1>Escalada 🧗</h1><form id="authForm" class="card">
