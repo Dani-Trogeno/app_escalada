@@ -12,7 +12,7 @@ Para mantener el repositorio privado: Netlify o Cloudflare Pages (gratis), sin c
 
 ## Uso
 Una vez al mes se planifica con Claude, que sube el plan a `data/plan.json`.
-Cada uno ve lo que toca cada día y marca si ha entrenado. Para verse entre sí hace falta Firebase:
+Cada semana tiene 4 entrenos sin días fijos; cada uno marca los que hace. Para verse entre sí hace falta Firebase:
 
 ## 2. Sincronizar los móviles (Firebase, plan gratuito)
 1. En https://console.firebase.google.com crea un proyecto y añade una app **Web**.

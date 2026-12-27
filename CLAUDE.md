@@ -1,7 +1,8 @@
 # Cómo mantener el registro
 
 Dani y Miquel planifican con Claude el mes; Claude lo escribe en `data/plan.json`
-(`dias["AAAA-MM-DD"] = {"titulo", "ejercicios": [ids de data/exercises.json], "nota"}`).
+(`desde`, `hasta` y `entrenos: [{"id", "titulo", "ejercicios": [ids de data/exercises.json]}]`).
+Son 4 entrenos por semana sin días fijos; la semana se completa al hacer los 4 (`META` en `js/logic.js`).
 Ellos marcan en el móvil si han entrenado. Antes de planificar, pregunta cómo fue el mes anterior.
 
 La lista de la pestaña Pesos está en `data/pesos.json` (`series`, `reps`, `descanso` en segundos; `corporal: true`

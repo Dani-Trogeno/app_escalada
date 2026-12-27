@@ -1,4 +1,4 @@
-import { iso, stats, merge, activeDays, rm } from './logic.js';
+import { iso, stats, merge, activeDays, rm, weekCount, mondayOf, META } from './logic.js';
 import * as timer from './timer.js';
 import * as sync from './sync.js';
 
@@ -15,7 +15,7 @@ const DOMAIN = '@escalada-dani-y-miquel.firebaseapp.com';
 let data = { profile: { name: '', group: '', ts: 0 }, sessions: {}, marks: {} };
 try { data = { ...data, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { /* datos corruptos */ }
 
-let exercises = [], plan = { dias: {} }, log = { personas: [] }, lifts = [];
+let exercises = [], plan = { entrenos: [] }, log = { personas: [] }, lifts = [];
 let tab = 'calendario', month = new Date(), user = null, members = [], unwatch = null, syncError = '';
 let checking = sync.enabled; // true hasta saber si hay una sesión guardada
 let offline = false; // sin conexión en un móvil que ya había entrado
@@ -43,7 +43,7 @@ async function connect() {
     if (remote) data = merge(data, remote);
     data.profile = { ...data.profile, name: USERS[id] };
     save();
-    unwatch = sync.watch(g, m => { members = m.filter(x => USERS[x.owner] && x.owner !== id).map(x => ({ ...x, profile: { ...x.profile, name: USERS[x.owner] } })); if (tab === 'pique' || tab === 'calendario') render(); /* Pesos no, para no borrar lo que se escribe */ }, fail);
+    unwatch = sync.watch(g, m => { members = m.filter(x => USERS[x.owner] && x.owner !== id).map(x => ({ ...x, profile: { ...x.profile, name: USERS[x.owner] } })); if (tab !== 'pesos' && tab !== 'ejercicios' && tab !== 'crono') render(); /* Pesos no, para no borrar lo que se escribe */ }, fail);
   } catch (e) { fail(e); }
   render();
 }
@@ -69,14 +69,14 @@ function calendario() {
   for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
     const k = iso(new Date(y, m, d));
     const state = status(me.sessions[k]), theirs = status(other?.sessions?.[k]);
-    cells += `<button data-day="${k}" class="${state} ${k === iso(new Date()) ? 'today' : ''}">${d}${plan.dias[k] && !state ? '<i></i>' : ''}${theirs ? `<em class="${theirs}">${initial}</em>` : ''}</button>`;
+    cells += `<button data-day="${k}" class="${state} ${k === iso(new Date()) ? 'today' : ''}">${d}${theirs ? `<em class="${theirs}">${initial}</em>` : ''}</button>`;
   }
-  const row = (name, s) => `<h2>${name}</h2><div class="stats"><div><b>${s.week}</b>semana</div><div><b>${s.month}</b>mes</div><div><b>${s.streak}</b>sem. de racha</div></div>`;
+  const row = (name, s) => `<h2>${name}</h2><div class="stats"><div><b>${s.week}/${META}</b>semana${s.week >= META ? ' ✅' : ''}</div><div><b>${s.month}</b>este mes</div><div><b>${s.streak}</b>racha de semanas</div></div>`;
   view.innerHTML = `
     <h1>Calendario</h1>
     <div class="row between"><button data-month="-1">‹</button><h2 style="margin:0">${esc(month.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}</h2><button data-month="1">›</button></div>
     <div class="cal" style="margin-top:10px">${cells}</div>
-    <p class="muted">Color del día: tú. ${other ? `Círculo con ${initial}: ${esc(other.profile.name)}. ` : ''}Verde: entrenado · Rojo: no · Punto azul: toca entrenar.</p>
+    <p class="muted">Color del día: tú. ${other ? `Círculo con ${initial}: ${esc(other.profile.name)}. ` : ''}Verde: entrenado · Rojo: no.</p>
     ${row(esc(me.profile?.name || 'Yo') + ' (tú)', stats(me.sessions))}${other ? row(esc(other.profile.name), stats(other.sessions)) : ''}`;
 }
 
@@ -84,17 +84,25 @@ const status = s => !s || s.deleted ? '' : s.done === false ? 'missed' : 'done';
 const longDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 const dayExercises = p => p.ejercicios.map(id => exercises.find(e => e.id === id)).filter(Boolean);
 
-function editDay(k) {
+const inPlan = k => k >= plan.desde && k <= plan.hasta;
+const entreno = id => plan.entrenos.find(x => x.id === id);
+// Entrenos ya hechos en la semana del día dado
+const doneInWeek = (sessions, k) => new Set(activeDays(sessions).filter(d => mondayOf(d) === mondayOf(k)).map(d => sessions[d].s));
+
+function editDay(k, pick) {
   const other = friend();
-  const s = mine().sessions[k], theirs = other?.sessions?.[k], p = plan.dias[k], state = status(s);
-  const planned = p ? `<p><b>${esc(p.titulo)}</b></p>${p.nota ? `<p>${esc(p.nota)}</p>` : ''}${dayExercises(p).map(exCard).join('')}` : '<p class="muted">Sin entreno planificado.</p>';
-  const result = x => status(x) === 'done' ? '✅ Entrenado' : status(x) === 'missed' ? '❌ No entrenado' : 'Sin marcar';
+  const s = mine().sessions[k], theirs = other?.sessions?.[k], state = status(s);
+  const result = x => status(x) === 'done' ? `✅ ${esc(entreno(x.s)?.titulo || 'Entrenado')}` : status(x) === 'missed' ? '❌ No entrenado' : 'Sin marcar';
   const line = (name, x) => `<p><b>${name}:</b> ${result(x)}${status(x) && x.note ? ` · ${esc(x.note)}` : ''}</p>`;
   let form = '';
-  if (k <= iso(new Date()))
-    form = `<form id="dayForm" data-day="${k}"><label>Nota (opcional)<textarea name="note" rows="2" maxlength="300">${state ? esc(s.note) : ''}</textarea></label>
+  if (k <= iso(new Date())) {
+    const done = doneInWeek(mine().sessions, k);
+    const chosen = pick || (state === 'done' && s.s) || plan.entrenos.find(x => !done.has(x.id))?.id;
+    const select = inPlan(k) ? `<label>¿Qué entreno?<select name="s">${plan.entrenos.map(x => `<option value="${esc(x.id)}" ${x.id === chosen ? 'selected' : ''}>${esc(x.titulo)}${done.has(x.id) ? ' (hecho)' : ''}</option>`).join('')}</select></label>` : '';
+    form = `<form id="dayForm" data-day="${k}">${select}<label>Nota (opcional)<textarea name="note" rows="2" maxlength="300">${state ? esc(s.note) : ''}</textarea></label>
       <div class="row"><button class="primary" value="si">✅ He entrenado</button><button value="no">❌ No he entrenado</button>${state ? '<button type="button" data-delete>Quitar marca</button>' : ''}</div></form>`;
-  dlg.innerHTML = `<h3>${esc(longDate(k))}</h3>${line('Tú', s)}${other ? line(esc(other.profile.name), theirs) : ''}${planned}${form}<p><button type="button" data-close>Cerrar</button></p>`;
+  }
+  dlg.innerHTML = `<h3>${esc(longDate(k))}</h3>${line('Tú', s)}${other ? line(esc(other.profile.name), theirs) : ''}${form}<p><button type="button" data-close>Cerrar</button></p>`;
   dlg.showModal();
 }
 
@@ -105,13 +113,20 @@ const exCard = e => `<div class="card"><div class="row between"><h3>${esc(e.nomb
   ${e.crono ? `<button data-timer="${esc(e.id)}">⏱️ Cronometrar</button>` : ''}</div>`;
 
 function planView() {
-  const today = iso(new Date());
-  const next = Object.keys(plan.dias).filter(k => k > today).sort();
-  const p = plan.dias[today];
-  view.innerHTML = `<h1>${esc(plan.nombre)}</h1><p class="muted">${esc(plan.nota)}</p>
-    <h2>Hoy</h2>${p ? `<p><b>${esc(p.titulo)}</b></p>${dayExercises(p).map(exCard).join('')}` : '<p>Descanso.</p>'}
-    <button class="primary" data-day="${today}">Marcar hoy</button>
-    <h2>Próximos días</h2>` + (next.map(k => `<div class="card"><button data-day="${k}">${esc(longDate(k))}</button> ${esc(plan.dias[k].titulo)}</div>`).join('') || '<p class="muted">Toca planificar el mes que viene.</p>');
+  const today = iso(new Date()), me = mine(), other = friend();
+  const header = `<h1>${esc(plan.nombre)}</h1><p class="muted">${esc(plan.nota)}</p>`;
+  if (today > plan.hasta) { view.innerHTML = header + '<p>Este plan ha terminado: toca planificar el siguiente.</p>'; return; }
+  const current = mondayOf(today < plan.desde ? plan.desde : today);
+  const done = doneInWeek(me.sessions, current);
+  const progress = (sessions, monday) => { const n = weekCount(sessions, monday); return `${n}/${META}${n >= META ? ' ✅' : ''}`; };
+  const weeks = [];
+  for (const d = new Date(plan.desde + 'T12:00'); iso(d) <= plan.hasta; d.setDate(d.getDate() + 7)) weeks.push(iso(d));
+  view.innerHTML = header + `<div class="card"><table><tr><th>Semana del</th><th>${esc(me.profile?.name || 'Tú')}</th>${other ? `<th>${esc(other.profile.name)}</th>` : ''}</tr>
+      ${weeks.map(w => `<tr><td>${w === current ? '<b>' : ''}${shortDate(w)}${w === current ? '</b>' : ''}</td><td>${progress(me.sessions, w)}</td>${other ? `<td>${progress(other.sessions, w)}</td>` : ''}</tr>`).join('')}</table></div>
+    <h2>${today < plan.desde ? `Empieza el ${esc(longDate(plan.desde))}` : 'Los entrenos de esta semana'}</h2>` +
+    plan.entrenos.map(x => `<div class="card"><h3>${done.has(x.id) ? '✅ ' : ''}${esc(x.titulo)}</h3>
+      <details><summary>Ver ejercicios</summary>${dayExercises(x).map(exCard).join('')}</details>
+      ${inPlan(today) && !done.has(x.id) ? `<button class="primary" data-day="${today}" data-pick="${esc(x.id)}">Marcarlo hoy</button>` : ''}</div>`).join('');
 }
 
 const ejercicios = () => { view.innerHTML = '<h1>Ejercicios</h1>' + exercises.map(exCard).join(''); };
@@ -172,7 +187,7 @@ function pique() {
   const taunts = all.filter(m => m.profile?.taunt).sort((a, b) => b.profile.ts - a.profile.ts);
   view.innerHTML = `<h1>Pique 🔥</h1>
     <div class="card"><table><tr><th></th><th>Semana</th><th>Mes</th><th>Total</th><th>Racha</th></tr>
-      ${rows.map((r, i) => `<tr><td>${all.length > 1 && i === 0 && r.s.month ? '👑 ' : ''}${name(r.m)}</td><td>${r.s.week}</td><td>${r.s.month}</td><td>${r.s.total}</td><td>${r.s.streak}</td></tr>`).join('')}</table></div>
+      ${rows.map((r, i) => `<tr><td>${all.length > 1 && i === 0 && r.s.month ? '👑 ' : ''}${name(r.m)}</td><td>${r.s.week}/${META}</td><td>${r.s.month}</td><td>${r.s.total}</td><td>${r.s.streak}</td></tr>`).join('')}</table></div>
     <div class="card"><h3>Récords</h3><table><tr><th></th>${all.map(m => `<th>${name(m)}</th>`).join('')}</tr>
       ${Object.entries(PRUEBAS).map(([k, t]) => `<tr><td>${t}</td>${all.map(m => `<td>${esc(best(m.marks, k))}</td>`).join('')}</tr>`).join('')}</table>
       ${sync.enabled ? `<form id="markForm" class="row" style="margin-top:10px"><select name="test">${Object.entries(PRUEBAS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select><input name="value" placeholder="Tu marca (ej. 25 o 6b+)" maxlength="10" required><button>Apuntar marca</button></form>` : ''}</div>
@@ -237,7 +252,7 @@ document.addEventListener('click', e => {
   if (!b) return;
   const d = b.dataset;
   if (d.tab) { tab = d.tab; render(); scrollTo(0, 0); }
-  else if (d.day) editDay(d.day);
+  else if (d.day) editDay(d.day, d.pick);
   else if (d.unlift) { if (confirm('¿Borrar este registro?')) { data.marks[d.unlift] = { ...data.marks[d.unlift], deleted: true, ts: Date.now() }; save(); render(); } }
   else if (d.month) { month = new Date(month.getFullYear(), month.getMonth() + +d.month, 1); render(); }
   else if (d.me) { data.me = d.me; save(); render(); }
@@ -263,7 +278,8 @@ document.addEventListener('submit', async e => {
     data.marks[Date.now()] = { test: 'peso', ex: f.dataset.ex, weight: +v.weight, reps: +v.reps, sets: +v.sets, rest: +v.rest, date: iso(new Date()), ts: Date.now() };
     save(); render();
   } else if (f.id === 'dayForm') {
-    data.sessions[f.dataset.day] = { done: e.submitter?.value !== 'no', note: v.note, ts: Date.now() };
+    const done = e.submitter?.value !== 'no';
+    data.sessions[f.dataset.day] = { done, ...(done && v.s ? { s: v.s } : {}), note: v.note, ts: Date.now() };
     save(); dlg.close(); render();
   } else if (f.id === 'markForm') {
     const value = v.test === 'grado' ? v.value.trim() : parseFloat(v.value.replace(',', '.'));

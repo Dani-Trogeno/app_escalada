@@ -5,17 +5,29 @@ export const activeDays = sessions => Object.keys(sessions || {}).filter(k => !s
 
 const monday = d => { const m = new Date(d.getFullYear(), d.getMonth(), d.getDate()); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return m; };
 
+export const META = 4; // entrenos para completar una semana
+
+// Entrenos distintos hechos en la semana que empieza el lunes dado (repetir el mismo cuenta una vez)
+export function weekCount(sessions, mondayIso) {
+  const end = new Date(mondayIso + 'T12:00');
+  end.setDate(end.getDate() + 6);
+  const days = activeDays(sessions).filter(k => k >= mondayIso && k <= iso(end));
+  return new Set(days.map(k => sessions[k].s || k)).size;
+}
+
+export const mondayOf = k => iso(monday(new Date(k + 'T12:00')));
+
 export function stats(sessions, now = new Date()) {
   const days = activeDays(sessions);
-  const week = iso(monday(now)), today = iso(now), month = today.slice(0, 7);
-  const weeks = new Set(days.map(k => iso(monday(new Date(k + 'T12:00')))));
-  // Racha: semanas seguidas con al menos un entreno (la actual aún puede estar vacía)
+  const today = iso(now), month = today.slice(0, 7);
+  const full = w => weekCount(sessions, iso(w)) >= META;
+  // Racha: semanas completas seguidas (la actual aún puede estar a medias)
   let streak = 0;
   const w = monday(now);
-  if (!weeks.has(iso(w))) w.setDate(w.getDate() - 7);
-  while (weeks.has(iso(w))) { streak++; w.setDate(w.getDate() - 7); }
+  if (!full(w)) w.setDate(w.getDate() - 7);
+  while (full(w)) { streak++; w.setDate(w.getDate() - 7); }
   return {
-    week: days.filter(k => k >= week && k <= today).length,
+    week: weekCount(sessions, iso(monday(now))),
     month: days.filter(k => k.startsWith(month) && k <= today).length,
     total: days.length,
     streak,

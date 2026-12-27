@@ -4,17 +4,26 @@ import { stats, merge, phases, rm } from '../js/logic.js';
 
 const s = (...days) => Object.fromEntries(days.map(d => [d, { ts: 1 }]));
 
-test('semana, mes y racha', () => {
-  const r = stats(s('2026-12-14', '2026-12-23', '2026-12-24', '2026-11-30'), new Date(2026, 11, 25));
-  assert.deepEqual(r, { week: 2, month: 3, total: 4, streak: 2 });
+test('semana, mes y racha de semanas completas', () => {
+  const r = stats(s('2026-12-14', '2026-12-15', '2026-12-17', '2026-12-19', '2026-12-22'), new Date(2026, 11, 25));
+  assert.deepEqual(r, { week: 1, month: 5, total: 5, streak: 1 });
+});
+
+test('con 3 entrenos la semana no se completa', () => {
+  assert.equal(stats(s('2026-12-14', '2026-12-15', '2026-12-17'), new Date(2026, 11, 21)).streak, 0);
+});
+
+test('repetir el mismo entreno cuenta una sola vez', () => {
+  const r = stats({ '2026-12-21': { s: 'casa1', ts: 1 }, '2026-12-22': { s: 'casa1', ts: 1 }, '2026-12-23': { s: 'casa2', ts: 1 } }, new Date(2026, 11, 25));
+  assert.equal(r.week, 2);
 });
 
 test('un día marcado como no entrenado no cuenta', () => {
   assert.equal(stats({ '2026-12-23': { done: false, ts: 1 } }, new Date(2026, 11, 25)).total, 0);
 });
 
-test('la racha no se rompe si la semana actual aún está vacía', () => {
-  assert.equal(stats(s('2026-12-16'), new Date(2026, 11, 21)).streak, 1);
+test('la racha no se rompe si la semana actual está a medias', () => {
+  assert.equal(stats(s('2026-12-14', '2026-12-15', '2026-12-17', '2026-12-19'), new Date(2026, 11, 21)).streak, 1);
 });
 
 test('merge: gana la entrada más reciente, incluidos los borrados', () => {

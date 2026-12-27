@@ -1,21 +1,12 @@
 {
- "nombre": "Enero 2027 · Base y técnica",
- "nota": "Borrador genérico, pendiente de ajustar a vuestro nivel.",
- "dias": {
-  "2026-12-28": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2026-12-30": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-01": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]},
-  "2027-01-04": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2027-01-06": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-08": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]},
-  "2027-01-11": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2027-01-13": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-15": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]},
-  "2027-01-18": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2027-01-20": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-22": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]},
-  "2027-01-25": {"titulo": "Técnica y volumen", "ejercicios": ["calentamiento", "tecnica", "volumen", "antagonistas", "estirar"]},
-  "2027-01-27": {"titulo": "Fuerza", "ejercicios": ["calentamiento", "proyecto", "dominadas", "core", "estirar"]},
-  "2027-01-29": {"titulo": "Resistencia", "ejercicios": ["calentamiento", "cuatro", "antagonistas", "estirar"]}
- }
+ "nombre": "Del 11 al 31 de enero",
+ "nota": "4 entrenos por semana, en el orden que queráis. Entre los dos de multipresa, dejad al menos un día.",
+ "desde": "2027-01-11",
+ "hasta": "2027-01-31",
+ "entrenos": [
+  {"id": "casa1", "titulo": "Casa 1 · Fuerza", "ejercicios": ["calentamiento", "dominadas", "antagonistas", "estirar"]},
+  {"id": "casa2", "titulo": "Casa 2 · Core", "ejercicios": ["calentamiento", "core", "antagonistas", "estirar"]},
+  {"id": "multi1", "titulo": "Multipresa 1 · Suspensiones máximas", "ejercicios": ["calentamiento", "suspensiones"]},
+  {"id": "multi2", "titulo": "Multipresa 2 · Repeaters", "ejercicios": ["calentamiento", "repeaters"]}
+ ]
 }
