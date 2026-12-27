@@ -43,7 +43,7 @@ async function connect() {
     if (remote) data = merge(data, remote);
     data.profile = { ...data.profile, name: USERS[id] };
     save();
-    unwatch = sync.watch(g, m => { members = m.filter(x => USERS[x.owner] && x.owner !== id).map(x => ({ ...x, profile: { ...x.profile, name: USERS[x.owner] } })); if (['calendario', 'plan', 'pique'].includes(tab)) render(); /* Pesos no, para no borrar lo que se escribe */ }, fail);
+    unwatch = sync.watch(g, m => { members = m.filter(x => USERS[x.owner] && x.owner !== id).map(x => ({ ...x, profile: { ...x.profile, name: USERS[x.owner] } })); if (['calendario', 'plan', 'pique'].includes(tab)) render(); /* Ejercicios no, para no borrar lo que se escribe */ }, fail);
   } catch (e) { fail(e); }
   render();
 }
@@ -107,11 +107,12 @@ function editDay(k, pick) {
 }
 
 /* ---------- Plan y ejercicios ---------- */
-const exCard = e => `<div class="card"><div class="row between"><h3>${esc(e.nombre)}</h3><span class="tag">${esc(e.cat)}</span></div>
+const exCard = (e, history) => `<div class="card"><div class="row between"><h3>${esc(e.nombre)}</h3><span class="tag">${esc(e.cat)}</span></div>
   <p class="muted">${esc(e.para)}</p>${e.aviso ? `<p>⚠️ ${esc(e.aviso)}</p>` : ''}
   ${doseBlock(e)}
   <details><summary>Cómo se hace</summary><ol>${e.pasos.map(p => `<li>${esc(p)}</li>`).join('')}</ol></details>
-  ${e.crono ? `<button data-timer="${esc(e.id)}">⏱️ Cronometrar</button>` : ''}</div>`;
+  ${e.crono ? `<button data-timer="${esc(e.id)}">⏱️ Cronometrar</button>` : ''}
+  ${history === true ? liftHistory(e) : ''}</div>`;
 
 function planView() {
   const today = iso(new Date()), me = mine(), other = friend();
@@ -126,13 +127,13 @@ function planView() {
       ${weeks.map(w => `<tr><td>${w === current ? '<b>' : ''}${shortDate(w)}${w === current ? '</b>' : ''}</td><td>${progress(me.sessions, w)}</td>${other ? `<td>${progress(other.sessions, w)}</td>` : ''}</tr>`).join('')}</table></div>
     <h2>${today < plan.desde ? `Empieza el ${esc(longDate(plan.desde))}` : 'Los entrenos de esta semana'}</h2>` +
     plan.entrenos.map(x => `<div class="card"><h3>${done.has(x.id) ? '✅ ' : ''}${esc(x.titulo)}</h3>
-      <details><summary>Ver ejercicios</summary>${dayExercises(x).map(exCard).join('')}</details>
+      <details><summary>Ver ejercicios</summary>${dayExercises(x).map(e => exCard(e)).join('')}</details>
       <p><button data-open="${esc(x.id)}">▶️ Empezar rutina</button></p>
       ${inPlan(today) && !done.has(x.id) ? `<button class="primary" data-day="${today}" data-pick="${esc(x.id)}">Marcarlo hoy</button>` : ''}</div>`).join('');
 }
 
 // Solo los del plan actual, en el orden de los entrenos y sin repetir
-const ejercicios = () => { view.innerHTML = '<h1>Ejercicios</h1>' + dayExercises({ ejercicios: [...new Set(plan.entrenos.flatMap(x => x.ejercicios))] }).map(exCard).join(''); };
+const ejercicios = () => { view.innerHTML = '<h1>Ejercicios</h1>' + dayExercises({ ejercicios: [...new Set(plan.entrenos.flatMap(x => x.ejercicios))] }).map(e => exCard(e, true)).join(''); };
 
 /* ---------- Rutina paso a paso ---------- */
 let session = null; // { id, i, resting }
@@ -214,7 +215,7 @@ function paintClock() {
   else el.innerHTML = `<div class="timer ${v.type}"><p>${names[v.type]}${v.paused ? ' (pausado)' : ''}</p><div class="num">${Math.floor(v.left / 60)}:${String(v.left % 60).padStart(2, '0')}</div>${tab !== 'crono' ? '' : `<p>Rep ${v.rep}/${esc(timer.config.reps)} · Serie ${v.set}/${esc(timer.config.sets)}</p>`}</div>`;
 }
 
-/* ---------- Pesos ---------- */
+/* ---------- Pesos (se ven dentro de cada ejercicio) ---------- */
 const liftsOf = (marks, id) => Object.entries(marks || {}).filter(([, x]) => x.test === 'peso' && x.ex === id && !x.deleted)
   .sort(([, a], [, b]) => b.date.localeCompare(a.date) || b.ts - a.ts);
 const liftText = (e, x) => `${esc(x.weight)} kg · ${esc(x.sets)}×${esc(e.segundos ? `${x.secs} s` : x.reps)} · descanso ${esc(x.rest)} s${e.corporal ? '' : ` · RM ≈ ${rm(x.weight, x.reps)} kg`}`;
@@ -249,16 +250,14 @@ function doseBlock(e) {
 }
 const shortDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 
-function pesos() {
-  const me = mine(), other = friend();
-  view.innerHTML = '<h1>Pesos</h1>' + lifts.map(e => {
-    const history = liftsOf(me.marks, e.id), last = history[0]?.[1], theirs = liftsOf(other?.marks, e.id)[0]?.[1];
-    return `<div class="card"><h3>${esc(e.nombre)}</h3><p class="muted">Propuesto: ${esc(e.series)}×${esc(e.segundos ? `${e.segundos} s` : e.reps)}, descanso ${esc(e.descanso)} s${e.peso != null ? `, ${esc(e.peso)} kg` : ''}. ${esc(e.nota)}</p>
-      <p>${last ? `<b>Última (${shortDate(last.date)}):</b> ${liftText(e, last)}` : 'Aún no has apuntado nada.'}</p>
-      ${theirs ? `<p class="muted">${esc(other.profile.name)} (${shortDate(theirs.date)}): ${liftText(e, theirs)}</p>` : ''}
-      <details><summary class="btn">✏️ Cambiar peso y ${e.segundos ? 'tiempo' : 'repeticiones'}</summary>${liftForm(e)}</details>
-      ${history.length ? `<details><summary>Historial (${history.length})</summary>${history.map(([id, x]) => `<div class="row between"><span class="muted">${shortDate(x.date)}: ${liftText(e, x)}</span><button data-unlift="${esc(id)}" aria-label="Borrar">✕</button></div>`).join('')}</details>` : ''}</div>`;
-  }).join('');
+// Lo último del otro y tu historial, para la pestaña Ejercicios
+function liftHistory(e) {
+  const l = liftFor(e.id);
+  if (!l) return '';
+  const other = friend();
+  const history = liftsOf(mine().marks, l.id), theirs = liftsOf(other?.marks, l.id)[0]?.[1];
+  return `${theirs ? `<p class="muted">${esc(other.profile.name)} (${shortDate(theirs.date)}): ${liftText(l, theirs)}</p>` : ''}
+    ${history.length ? `<details><summary>Historial (${history.length})</summary>${history.map(([id, x]) => `<div class="row between"><span class="muted">${shortDate(x.date)}: ${liftText(l, x)}</span><button data-unlift="${esc(id)}" aria-label="Borrar">✕</button></div>`).join('')}</details>` : ''}`;
 }
 
 /* ---------- Pique ---------- */
@@ -310,7 +309,7 @@ async function enter(name, pass) {
 }
 
 /* ---------- Eventos ---------- */
-const VIEWS = { calendario, plan: planView, ejercicios, crono, pesos, pique, sesion };
+const VIEWS = { calendario, plan: planView, ejercicios, crono, pique, sesion };
 // Sin sesión solo se ve la pantalla de entrada
 function loginView() {
   view.innerHTML = checking ? '<p class="muted">Cargando…</p>' : `<h1>Escalada 🧗</h1><form id="authForm" class="card">
@@ -385,7 +384,7 @@ document.addEventListener('submit', async e => {
     const amount = 'secs' in v ? { secs: +v.secs } : { reps: +v.reps };
     data.marks[Date.now()] = { test: 'peso', ex: f.dataset.lift, weight: +v.weight, ...amount, sets: +v.sets, rest: +v.rest, date: iso(new Date()), ts: Date.now() };
     save();
-    if (tab === 'sesion' || (tab === 'pesos' && !dlg.open)) return render();
+    if (tab === 'sesion' || tab === 'ejercicios') return render();
     // En una tarjeta solo se repinta esa, para no cerrar el día ni mover la pantalla
     const l = lifts.find(x => x.id === f.dataset.lift);
     f.closest('.card').outerHTML = exCard(exercises.find(x => x.id === (l.ejercicio || l.id)));
