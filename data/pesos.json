@@ -1,5 +1,5 @@
 [
- {"id":"dominadas-lastradas","nombre":"Dominadas","corporal":true,"series":3,"reps":5,"descanso":120,"ejercicio":"dominadas"},
+ {"id":"dominadas-lastradas","nombre":"Dominadas lastradas","peso":10,"corporal":true,"series":3,"reps":5,"descanso":120,"ejercicio":"dominadas"},
  {"id":"hollow","nombre":"Hollow (hollow body)","corporal":true,"series":3,"segundos":30,"descanso":60},
  {"id":"fondos-hombro","nombre":"Fondos de hombro","corporal":true,"series":3,"reps":8,"descanso":120},
  {"id":"lumbares","nombre":"Lumbares","corporal":true,"series":3,"reps":15,"descanso":60},

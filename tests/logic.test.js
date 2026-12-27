@@ -56,3 +56,9 @@ test('rutina por biseries: 3 vueltas y descanso solo tras la segunda', () => {
   const r = routine([{ id: 'a', sets: 3, rest: 180 }, { id: 'b', sets: 3, rest: 60 }], true);
   assert.deepEqual(r.map(x => [x.id, x.set, x.rest]), [['a', 1, 0], ['b', 1, 0], ['a', 2, 0], ['b', 2, 180], ['a', 3, 0], ['b', 3, 0]]);
 });
+
+test('dosis: peso de partida', () => {
+  const def = { series: 3, reps: 5, descanso: 120, peso: 10 };
+  assert.equal(dose(def).weight, 10);
+  assert.equal(dose(def, { weight: 0 }).weight, 0);
+});

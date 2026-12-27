@@ -39,7 +39,7 @@ export const rm = (weight, reps) => reps <= 1 ? weight : Math.round(weight * (1 
 
 // Dosis actual de un ejercicio: la última apuntada y, si falta algo, la propuesta
 export const dose = (def, last) => ({
-  weight: last?.weight ?? 0,
+  weight: last?.weight ?? def.peso ?? 0,
   sets: last?.sets ?? def.series,
   rest: last?.rest ?? def.descanso,
   ...(def.segundos ? { secs: last?.secs ?? def.segundos } : { reps: last?.reps ?? def.reps }),

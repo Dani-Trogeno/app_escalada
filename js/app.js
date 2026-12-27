@@ -251,7 +251,7 @@ function pesos() {
   const me = mine(), other = friend();
   view.innerHTML = '<h1>Pesos</h1>' + lifts.map(e => {
     const history = liftsOf(me.marks, e.id), last = history[0]?.[1], theirs = liftsOf(other?.marks, e.id)[0]?.[1];
-    return `<div class="card"><h3>${esc(e.nombre)}</h3><p class="muted">Propuesto: ${esc(e.series)}×${esc(e.segundos ? `${e.segundos} s` : e.reps)}, descanso ${esc(e.descanso)} s. ${esc(e.nota)}</p>
+    return `<div class="card"><h3>${esc(e.nombre)}</h3><p class="muted">Propuesto: ${esc(e.series)}×${esc(e.segundos ? `${e.segundos} s` : e.reps)}, descanso ${esc(e.descanso)} s${e.peso ? `, ${esc(e.peso)} kg` : ''}. ${esc(e.nota)}</p>
       <p>${last ? `<b>Última (${shortDate(last.date)}):</b> ${liftText(e, last)}` : 'Aún no has apuntado nada.'}</p>
       ${theirs ? `<p class="muted">${esc(other.profile.name)} (${shortDate(theirs.date)}): ${liftText(e, theirs)}</p>` : ''}
       <details><summary>Apuntar</summary>${liftForm(e)}</details>
