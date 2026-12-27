@@ -178,14 +178,14 @@ function sesion() {
     return paintClock();
   }
   const e = exercises.find(x => x.id === s.id), l = liftFor(e.id), d = l && current(l);
-  const amount = !d ? '' : l.segundos ? `${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`;
+  const amount = !d ? '' : l.segundos ? `${l.veces ? `${esc(l.veces)} × ` : ''}${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`;
   view.innerHTML = `${head}<p class="muted">Paso ${i + 1} de ${steps.length}</p>
     <div class="card"><h2 style="margin-top:0">${esc(e.nombre)}</h2>
       ${d ? `<p>Serie ${s.set} de ${s.sets}</p><p class="big">${amount}${d.weight || l.peso === 0 ? ` · ${esc(d.weight)} kg` : ''}</p>` : `<p>${esc(e.para)}</p>`}
       ${e.aviso ? `<p>⚠️ ${esc(e.aviso)}</p>` : ''}
       ${l?.segundos ? '<button data-work>⏱️ Cronómetro</button><div id="clock"></div>' : ''}
       <details${d ? '' : ' open'}><summary>Cómo se hace</summary><ol>${e.pasos.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
-      ${l ? `<details><summary>Cambiar peso, ${l.segundos ? 'tiempo' : 'repeticiones'} o series</summary>${liftForm(l)}</details>` : ''}</div>
+      ${l ? `<details><summary class="btn">✏️ Cambiar peso y ${l.segundos ? 'tiempo' : 'repeticiones'}</summary>${liftForm(l)}</details>` : ''}</div>
     <div class="row">${!next ? `<button class="primary" data-step="${steps.length}">Terminar</button>`
       : s.rest ? `<button class="primary" data-rest>Descanso ${s.rest} s</button>`
       : `<button class="primary" data-step="${i + 1}">Siguiente ejercicio →</button>`}
@@ -235,15 +235,15 @@ function timerFor(e) {
   const l = liftFor(e.id);
   if (!l?.segundos) return e.crono;
   const d = current(l);
-  return { ...e.crono, work: d.secs, rest: d.rest, reps: d.sets };
+  return l.veces ? { ...e.crono, work: d.secs, sets: d.sets, setRest: d.rest } : { ...e.crono, work: d.secs, rest: d.rest, reps: d.sets };
 }
 
 function doseBlock(e) {
   const l = liftFor(e.id);
   if (!l) return '';
   const d = current(l);
-  return `<p><b>${esc(d.sets)} series × ${l.segundos ? `${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`}</b> · descanso ${esc(d.rest)} s${d.weight || l.peso === 0 ? ` · ${esc(d.weight)} kg` : ''}</p>
-    <details><summary>Cambiar peso, ${l.segundos ? 'tiempo' : 'repeticiones'} o series</summary>${liftForm(l)}</details>`;
+  return `<p><b>${esc(d.sets)} series × ${l.segundos ? `${l.veces ? `${esc(l.veces)} × ` : ''}${esc(d.secs)} s` : `${esc(d.reps)} repeticiones`}</b> · descanso ${esc(d.rest)} s${d.weight || l.peso === 0 ? ` · ${esc(d.weight)} kg` : ''}</p>
+    <details><summary class="btn">✏️ Cambiar peso y ${l.segundos ? 'tiempo' : 'repeticiones'}</summary>${liftForm(l)}</details>`;
 }
 const shortDate = k => new Date(k + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 
@@ -254,7 +254,7 @@ function pesos() {
     return `<div class="card"><h3>${esc(e.nombre)}</h3><p class="muted">Propuesto: ${esc(e.series)}×${esc(e.segundos ? `${e.segundos} s` : e.reps)}, descanso ${esc(e.descanso)} s${e.peso != null ? `, ${esc(e.peso)} kg` : ''}. ${esc(e.nota)}</p>
       <p>${last ? `<b>Última (${shortDate(last.date)}):</b> ${liftText(e, last)}` : 'Aún no has apuntado nada.'}</p>
       ${theirs ? `<p class="muted">${esc(other.profile.name)} (${shortDate(theirs.date)}): ${liftText(e, theirs)}</p>` : ''}
-      <details><summary>Apuntar</summary>${liftForm(e)}</details>
+      <details><summary class="btn">✏️ Cambiar peso y ${e.segundos ? 'tiempo' : 'repeticiones'}</summary>${liftForm(e)}</details>
       ${history.length ? `<details><summary>Historial (${history.length})</summary>${history.map(([id, x]) => `<div class="row between"><span class="muted">${shortDate(x.date)}: ${liftText(e, x)}</span><button data-unlift="${esc(id)}" aria-label="Borrar">✕</button></div>`).join('')}</details>` : ''}</div>`;
   }).join('');
 }
@@ -347,7 +347,7 @@ document.addEventListener('click', e => {
   else if ('rest' in d) goTo(session.i, true);
   else if ('work' in d) {
     const e = exercises.find(x => x.id === sessionSteps()[session.i].id), secs = current(liftFor(e.id)).secs;
-    timer.setConfig({ prep: 5, work: +secs, rest: 0, reps: 1, sets: 1, setRest: 0 }, e.nombre);
+    timer.setConfig({ prep: 5, work: +secs, rest: liftFor(e.id).veces ? e.crono.rest : 0, reps: liftFor(e.id).veces || 1, sets: 1, setRest: 0 }, e.nombre);
     timer.start();
   }
   else if (d.unlift) { if (confirm('¿Borrar este registro?')) { data.marks[d.unlift] = { ...data.marks[d.unlift], deleted: true, ts: Date.now() }; save(); render(); } }

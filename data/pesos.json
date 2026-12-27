@@ -9,5 +9,6 @@
  {"id":"compensatorios-hombro","nombre":"Compensatorios de hombro","corporal":true,"series":3,"reps":15,"descanso":60},
  {"id":"dominadas-biceps","nombre":"Dominadas de bíceps","corporal":true,"series":3,"reps":6,"descanso":150},
  {"id":"rueda-abdominal","nombre":"Rueda abdominal","corporal":true,"series":3,"reps":10,"descanso":90},
- {"id":"suspensiones","nombre":"Suspensiones máximas","corporal":true,"series":5,"peso":15,"segundos":12,"descanso":180}
+ {"id":"suspensiones","nombre":"Suspensiones máximas","corporal":true,"series":5,"peso":15,"segundos":12,"descanso":180},
+ {"id":"repeaters","nombre":"Repeaters 7/3","corporal":true,"series":3,"veces":6,"peso":0,"segundos":7,"descanso":180}
 ]
